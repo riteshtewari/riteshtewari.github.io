@@ -1,0 +1,55 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import FluteSpectrum from '../components/FluteSpectrum.astro';
+import Gallery from '../components/Gallery.astro';
+import { life, talks } from '../data/photos';
+---
+
+<Base title="Life & flute" description="Beyond research: Dr. Ritesh Chandra Tewari plays the flute, and enjoys life in Singapore and travelling to conferences.">
+  <PageHead
+    eyebrow="Beyond the lab"
+    title="Flute, Singapore & the occasional conference trip"
+    lede="When I’m not reading radar echoes I’m usually making a few waveforms of my own on the flute, or exploring Singapore with friends and labmates."
+  />
+
+  <section class="section">
+    <div class="container flute-grid">
+      <div class="sec-head" data-reveal>
+        <p class="eyebrow">Music</p>
+        <h2>Playing the flute</h2>
+        <p class="lede">
+          The flute is the most “signal-processing” instrument I know: a column of air, a resonance, and a sound built from clean
+          harmonics. Press a note on the right to hear it and see its spectrum.
+        </p>
+      </div>
+      <div data-reveal>
+        <FluteSpectrum />
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="sec-head" data-reveal>
+        <p class="eyebrow">Photos</p>
+        <h2>Moments</h2>
+      </div>
+      <Gallery photos={[...life, ...talks]} id="life" />
+    </div>
+  </section>
+</Base>
+
+<style>
+  .flute-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: clamp(28px, 5vw, 64px);
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .flute-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

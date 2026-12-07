@@ -1,0 +1,344 @@
+---
+// A tiny playable "flute" with a live spectrum: the same Fourier analysis used on radar echoes.
+const notes = [
+  { s: 'Sa', w: 'C5', f: 523.25 },
+  { s: 'Re', w: 'D5', f: 587.33 },
+  { s: 'Ga', w: 'E5', f: 659.25 },
+  { s: 'Ma', w: 'F5', f: 698.46 },
+  { s: 'Pa', w: 'G5', f: 783.99 },
+  { s: 'Dha', w: 'A5', f: 880.0 },
+  { s: 'Ni', w: 'B5', f: 987.77 },
+  { s: 'Sa′', w: 'C6', f: 1046.5 },
+];
+---
+
+<div class="flute card" data-flute>
+  <div class="top">
+    <div>
+      <p class="eyebrow">Play me</p>
+      <p class="title">A flute note, seen as a spectrum</p>
+    </div>
+    <span class="readout mono" data-fl-readout aria-live="polite">Press and hold a note</span>
+  </div>
+  <canvas data-fl-canvas role="img" aria-label="Live frequency spectrum of the note being played"></canvas>
+  <div class="keys" role="group" aria-label="Flute notes">
+    {notes.map((n, i) => (
+      <button type="button" class="key" data-f={n.f} data-name={`${n.s} · ${n.w}`} aria-label={`Play ${n.s}, ${n.w}`}>
+        <span class="s">{n.s}</span>
+        <span class="w mono">{n.w}</span>
+        <kbd class="k">{i + 1}</kbd>
+      </button>
+    ))}
+  </div>
+  <p class="cap muted">
+    A flute note is not one frequency but a stack of harmonics: f₀, 2f₀, 3f₀… Their mix gives the flute its breathy, pure sound.
+    Picking those peaks out of a spectrum is exactly how I read heart rate from a radar echo. Keys <kbd>1</kbd>–<kbd>8</kbd> work too.
+  </p>
+</div>
+
+<style>
+  .flute {
+    padding: 22px;
+  }
+  .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .title {
+    font-size: 19px;
+    font-weight: 600;
+    margin-top: 4px;
+  }
+  .readout {
+    font-size: 13px;
+    color: var(--accent);
+  }
+  canvas {
+    width: 100%;
+    height: 170px;
+    border-radius: 10px;
+    background: var(--bg-sunk);
+  }
+  .keys {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .key {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    padding: 14px 4px 10px;
+    border-radius: 12px;
+    border: 1px solid var(--line-2);
+    background: var(--bg-elev);
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+    transition: transform 0.08s, background-color 0.15s, border-color 0.15s;
+  }
+  .key:hover {
+    border-color: var(--accent);
+  }
+  .key.is-on {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    transform: translateY(1px);
+  }
+  .s {
+    font-weight: 600;
+    font-size: 16px;
+  }
+  .w {
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .k {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    font-size: 10px;
+    padding: 0 4px;
+    min-width: 0;
+    opacity: 0.7;
+  }
+  .cap {
+    margin-top: 14px;
+    font-size: 14.5px;
+  }
+  @media (max-width: 560px) {
+    .keys {
+      grid-template-columns: repeat(4, 1fr);
+    }
+    .k {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-flute]');
+  if (root) init(root);
+
+  function init(root: HTMLElement) {
+    const canvas = root.querySelector<HTMLCanvasElement>('[data-fl-canvas]')!;
+    const readout = root.querySelector<HTMLElement>('[data-fl-readout]')!;
+    const keys = [...root.querySelectorAll<HTMLButtonElement>('.key')];
+    const FMAX = 5000;
+
+    let ac: AudioContext | null = null;
+    let analyser: AnalyserNode;
+    let master: GainNode;
+    let noiseBuf: AudioBuffer;
+    let freqData: Float32Array<ArrayBuffer>;
+    let current: { stop: () => void; key: HTMLButtonElement; f: number } | null = null;
+    let raf = 0;
+
+    function ensureAudio() {
+      if (ac) return;
+      ac = new AudioContext();
+      master = ac.createGain();
+      master.gain.value = 0.22;
+      analyser = ac.createAnalyser();
+      analyser.fftSize = 8192;
+      analyser.smoothingTimeConstant = 0.6;
+      master.connect(analyser);
+      analyser.connect(ac.destination);
+      freqData = new Float32Array(analyser.frequencyBinCount);
+      noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+
+    function play(key: HTMLButtonElement) {
+      ensureAudio();
+      if (!ac) return;
+      if (ac.state === 'suspended') ac.resume();
+      if (current) current.stop();
+      const f = +key.dataset.f!;
+      const now = ac.currentTime;
+      const env = ac.createGain();
+      env.gain.setValueAtTime(0, now);
+      env.gain.linearRampToValueAtTime(1, now + 0.09);
+      env.connect(master);
+
+      // vibrato
+      const lfo = ac.createOscillator();
+      lfo.frequency.value = 5.2;
+      const lfoGain = ac.createGain();
+      lfoGain.gain.setValueAtTime(0, now);
+      lfoGain.gain.linearRampToValueAtTime(f * 0.004, now + 0.4);
+      lfo.connect(lfoGain);
+
+      const partials = [1, 0.32, 0.14, 0.06, 0.025];
+      const oscs = partials.map((amp, i) => {
+        const o = ac!.createOscillator();
+        o.type = 'sine';
+        o.frequency.value = f * (i + 1);
+        const g = ac!.createGain();
+        g.gain.value = amp;
+        lfoGain.connect(o.frequency);
+        o.connect(g).connect(env);
+        o.start(now);
+        return o;
+      });
+      // breath noise
+      const nz = ac.createBufferSource();
+      nz.buffer = noiseBuf;
+      nz.loop = true;
+      const bp = ac.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = f * 2;
+      bp.Q.value = 0.9;
+      const nzG = ac.createGain();
+      nzG.gain.value = 0.05;
+      nz.connect(bp).connect(nzG).connect(env);
+      nz.start(now);
+      lfo.start(now);
+
+      key.classList.add('is-on');
+      readout.textContent = `${key.dataset.name} · f₀ = ${f.toFixed(0)} Hz`;
+      const startedAt = now;
+      current = {
+        key,
+        f,
+        stop: () => {
+          const t = Math.max(ac!.currentTime, startedAt + 0.18);
+          env.gain.cancelScheduledValues(t);
+          env.gain.setValueAtTime(env.gain.value, t);
+          env.gain.linearRampToValueAtTime(0, t + 0.3);
+          [...oscs, nz, lfo].forEach((o) => o.stop(t + 0.35));
+          key.classList.remove('is-on');
+          current = null;
+        },
+      };
+      if (!raf) raf = requestAnimationFrame(draw);
+    }
+    function release(key?: HTMLButtonElement) {
+      if (current && (!key || current.key === key)) current.stop();
+    }
+
+    keys.forEach((k) => {
+      k.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        try {
+          k.setPointerCapture(e.pointerId);
+        } catch {}
+        play(k);
+      });
+      k.addEventListener('pointerup', () => release(k));
+      k.addEventListener('pointercancel', () => release(k));
+      k.addEventListener('keydown', (e) => {
+        if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) {
+          e.preventDefault();
+          play(k);
+        }
+      });
+      k.addEventListener('keyup', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') release(k);
+      });
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (/INPUT|TEXTAREA/.test((e.target as HTMLElement).tagName)) return;
+      const n = +e.key;
+      if (n >= 1 && n <= 8 && isVisible()) play(keys[n - 1]);
+    });
+    window.addEventListener('keyup', (e) => {
+      const n = +e.key;
+      if (n >= 1 && n <= 8) release(keys[n - 1]);
+    });
+    const isVisible = () => {
+      const r = root.getBoundingClientRect();
+      return r.bottom > 0 && r.top < innerHeight;
+    };
+
+    function colors() {
+      const cs = getComputedStyle(document.documentElement);
+      return { ink: cs.getPropertyValue('--ink-2').trim(), muted: cs.getPropertyValue('--muted').trim(), line: cs.getPropertyValue('--line-2').trim(), accent: cs.getPropertyValue('--accent').trim(), signal: cs.getPropertyValue('--signal').trim() };
+    }
+
+    function draw() {
+      raf = 0;
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      const W = canvas.clientWidth,
+        H = canvas.clientHeight;
+      if (canvas.width !== Math.round(W * dpr)) {
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+      }
+      const ctx = canvas.getContext('2d')!;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      const c = colors();
+      const xOf = (f: number) => (f / FMAX) * W;
+      const DBMIN = -110,
+        DBMAX = -20;
+      const yOf = (db: number) => H - 18 - ((Math.max(DBMIN, Math.min(DBMAX, db)) - DBMIN) / (DBMAX - DBMIN)) * (H - 30);
+
+      ctx.font = '10.5px "IBM Plex Mono", monospace';
+      ctx.fillStyle = c.muted;
+      ctx.strokeStyle = c.line;
+      ctx.lineWidth = 1;
+      ctx.globalAlpha = 0.5;
+      ctx.beginPath();
+      for (let f = 1000; f < FMAX; f += 1000) {
+        ctx.moveTo(Math.round(xOf(f)) + 0.5, 8);
+        ctx.lineTo(Math.round(xOf(f)) + 0.5, H - 18);
+      }
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      for (let f = 1000; f < FMAX; f += 1000) ctx.fillText(`${f / 1000} kHz`, xOf(f) - 16, H - 4);
+
+      if (!ac) {
+        ctx.fillStyle = c.muted;
+        ctx.font = '13px "IBM Plex Sans", sans-serif';
+        ctx.fillText('Spectrum appears here when you play a note', 14, H / 2);
+        return;
+      }
+      analyser.getFloatFrequencyData(freqData);
+      const binHz = ac.sampleRate / analyser.fftSize;
+      const nb = Math.min(freqData.length, Math.ceil(FMAX / binHz));
+      ctx.beginPath();
+      ctx.moveTo(0, H - 18);
+      for (let k = 0; k < nb; k++) ctx.lineTo(xOf(k * binHz), yOf(freqData[k]));
+      ctx.lineTo(W, H - 18);
+      ctx.closePath();
+      ctx.fillStyle = c.accent + '22';
+      ctx.fill();
+      ctx.strokeStyle = c.accent;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      if (current) {
+        ctx.fillStyle = c.signal;
+        ctx.font = '600 11px "IBM Plex Mono", monospace';
+        for (let h = 1; h <= 4; h++) {
+          const f = current.f * h;
+          if (f > FMAX) break;
+          const k = Math.round(f / binHz);
+          let best = freqData[k];
+          for (let j = k - 3; j <= k + 3; j++) best = Math.max(best, freqData[j] ?? -200);
+          const x = xOf(f);
+          const y = yOf(best);
+          ctx.beginPath();
+          ctx.arc(x, y, 3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillText(h === 1 ? 'f₀' : `${h}f₀`, x - 7, Math.max(12, y - 8));
+        }
+      }
+      let energy = -200;
+      for (let k = 0; k < nb; k++) energy = Math.max(energy, freqData[k]);
+      if (current || energy > DBMIN + 5) raf = requestAnimationFrame(draw);
+    }
+    window.addEventListener('themechange', () => draw());
+    new ResizeObserver(() => draw()).observe(canvas);
+  }
+</script>

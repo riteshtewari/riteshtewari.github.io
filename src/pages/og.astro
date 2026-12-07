@@ -1,0 +1,113 @@
+---
+// Social preview card (1200×630). Rendered once to public/og.png by scripts/make-assets.mjs.
+import { Picture } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import ResearchArt from '../components/ResearchArt.astro';
+import { portrait } from '../data/photos';
+import { profile } from '../data/profile';
+---
+
+<Base title="Preview card" noindex bare>
+  <div class="og">
+    <div class="left">
+      <div class="top">
+        <Picture src={portrait} alt="" widths={[240]} sizes="120px" formats={['webp']} class="av" />
+        <div>
+          <p class="mono k">{profile.role}</p>
+          <p class="mono k">{profile.org}</p>
+        </div>
+      </div>
+      <h1><span>Dr.</span> Ritesh Chandra Tewari</h1>
+      <p class="t">Radar signal processing &amp; machine learning: contactless vital signs, fall detection, through-wall speech and RF sensing.</p>
+      <p class="mono u">riteshtewari.github.io</p>
+    </div>
+    <div class="right">
+      <ResearchArt kind="vital-signs" />
+      <ResearchArt kind="fall-detection" />
+    </div>
+  </div>
+</Base>
+
+<style>
+  :global(html),
+  :global(body) {
+    margin: 0;
+    background: #f6f5f1 !important;
+  }
+  :global(:root) {
+    --bg: #f6f5f1;
+    --ink: #0f1b2d;
+    --ink-2: #2f3b4e;
+    --muted: #5a6577;
+    --line: #e2dfd6;
+    --line-2: #d3cfc3;
+    --accent: #1f4fd1;
+    --signal: #e8590c;
+    --signal-ink: #b54208;
+    --bg-sunk: #eeece6;
+  }
+  .og {
+    width: 1200px;
+    height: 630px;
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 40px;
+    padding: 64px 64px 56px;
+    box-sizing: border-box;
+    background: radial-gradient(70% 90% at 100% 0%, rgba(31, 79, 209, 0.1), transparent 70%), #f6f5f1;
+    color: #0f1b2d;
+    font-family: var(--font-sans);
+    overflow: hidden;
+  }
+  .left {
+    display: flex;
+    flex-direction: column;
+  }
+  .top {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+  .top :global(.av) {
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    object-fit: cover;
+    object-position: 50% 30%;
+  }
+  .k {
+    font-size: 19px;
+    color: #5a6577;
+    letter-spacing: 0.02em;
+  }
+  h1 {
+    margin-top: 36px;
+    font-size: 70px;
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+  }
+  h1 span {
+    font-weight: 400;
+    color: #5a6577;
+  }
+  .t {
+    margin-top: 22px;
+    font-size: 26px;
+    line-height: 1.4;
+    color: #2f3b4e;
+  }
+  .u {
+    margin-top: auto;
+    font-size: 20px;
+    color: #1f4fd1;
+  }
+  .right {
+    display: grid;
+    align-content: center;
+    gap: 36px;
+    padding: 28px;
+    border-radius: 24px;
+    background: #fff;
+    border: 1px solid #e2dfd6;
+  }
+</style>

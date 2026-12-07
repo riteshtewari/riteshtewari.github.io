@@ -1,0 +1,898 @@
+---
+import { Picture } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import Spectrogram from '../components/Spectrogram.astro';
+import HeartbeatExplainer from '../components/HeartbeatExplainer.astro';
+import ResearchArt from '../components/ResearchArt.astro';
+import PubItem from '../components/PubItem.astro';
+import Gallery from '../components/Gallery.astro';
+import { profile } from '../data/profile';
+import { research } from '../data/research';
+import { publications, pubCounts } from '../data/publications';
+import { news } from '../data/news';
+import { journey } from '../data/experience';
+import { portrait, aboutPhoto, talks } from '../data/photos';
+
+const selected = publications.filter((p) => p.selected);
+const newsTop = news.slice(0, 5);
+const newsMore = news.slice(5);
+const tagLabel = { paper: 'Paper', role: 'Role', event: 'Event', award: 'Award' } as const;
+---
+
+<Base>
+  <!-- ═════════════ HERO ═════════════ -->
+  <section class="hero">
+    <div class="container hero-grid">
+      <div class="hero-text">
+        <div class="who" data-reveal>
+          <Picture
+            src={portrait}
+            alt={`Portrait of ${profile.name}`}
+            widths={[88, 176, 264]}
+            sizes="88px"
+            formats={['avif', 'webp']}
+            class="avatar"
+            loading="eager"
+            fetchpriority="high"
+          />
+          <div>
+            <p class="eyebrow">{profile.role} · {profile.org}</p>
+            <p class="status"><span class="pulse" aria-hidden="true"></span>Open to collaborations · {profile.location}</p>
+          </div>
+        </div>
+
+        <h1 data-reveal>
+          <span class="hon">{profile.honorific}</span> Ritesh Chandra Tewari
+        </h1>
+
+        <p class="tagline" data-reveal>
+          I build radar systems that sense <em>breathing</em>, <em>heartbeats</em>, <em>movement</em> and even <em>speech</em>, without
+          touching anyone and sometimes through walls.
+        </p>
+
+        <div class="cta" data-reveal>
+          <a class="btn btn-primary" href={profile.cvPdf} download>
+            <Icon name="download" /> Download CV
+          </a>
+          {profile.links.scholar && (
+            <a class="btn" href={profile.links.scholar} target="_blank" rel="noopener me">
+              <Icon name="scholar" /> Google Scholar
+            </a>
+          )}
+          <a class="btn" href="#" data-email>
+            <Icon name="mail" /> Email me
+          </a>
+          {profile.links.linkedin && (
+            <a class="icon-btn bordered" href={profile.links.linkedin} target="_blank" rel="noopener me" aria-label="LinkedIn">
+              <Icon name="linkedin" />
+            </a>
+          )}
+          <a class="icon-btn bordered" href={profile.links.orcid} target="_blank" rel="noopener me" aria-label="ORCID">
+            <Icon name="orcid" />
+          </a>
+        </div>
+
+        <ul class="facts" data-reveal>
+          <li><b>{pubCounts.total}</b><span>publications</span></li>
+          <li><b>5</b><span>research threads</span></li>
+          <li><b>10+</b><span>radar &amp; RF platforms</span></li>
+          <li><b>PhD</b><span>IIT Kharagpur</span></li>
+        </ul>
+      </div>
+
+      <div class="hero-scope" data-reveal>
+        <Spectrogram />
+      </div>
+    </div>
+  </section>
+
+  <!-- ═════════════ ABOUT ═════════════ -->
+  <section class="section about" id="about">
+    <div class="container about-grid">
+      <figure class="about-photo" data-reveal>
+        <Picture
+          src={aboutPhoto}
+          alt="Ritesh sitting on a pier with Gardens by the Bay in the background, Singapore"
+          widths={[400, 640, 900]}
+          sizes="(max-width: 860px) 90vw, 420px"
+          formats={['avif', 'webp']}
+        />
+        <figcaption class="mono">Singapore · where I live and work</figcaption>
+      </figure>
+      <div class="about-text">
+        <div class="sec-head" data-reveal>
+          <p class="eyebrow">About</p>
+          <h2>From radar hardware to learning algorithms</h2>
+        </div>
+        <div class="prose lede" data-reveal>
+          <p>
+            I’m a Research Scientist at <b>Temasek Laboratories @ NTU</b> in Singapore. I design signal-processing and
+            machine-learning algorithms for RF sensing: separating radio signals that overlap on the same channel, and
+            detecting electronic devices from the faint emissions they leak.
+          </p>
+          <p>
+            Before that I was a Research Fellow at <b>NTU’s School of EEE</b>, where I worked on radar that captures speech through
+            walls and maps indoor spaces with SAR. I also helped organise the RASE Grand Challenge at ICASSP 2026. I did my PhD at
+            <b>IIT Kharagpur</b>, building low-cost radar systems that detect falls and monitor breathing and heart rate without
+            contact.
+          </p>
+          <p>
+            What I enjoy most is the full stack of sensing: setting up the hardware, collecting real data, and turning noisy
+            signals into models that work. Outside the lab I play the <a href="/life/">flute</a>, another way of spending time
+            with waveforms.
+          </p>
+        </div>
+        <dl class="quick" data-reveal>
+          <div><dt>Focus</dt><dd>Radar signal processing · ML · RF sensing</dd></div>
+          <div><dt>Now</dt><dd>{profile.org}</dd></div>
+          <div><dt>PhD</dt><dd>IIT Kharagpur, 2023</dd></div>
+          <div><dt>Based in</dt><dd>Singapore (UTC+8)</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═════════════ RESEARCH ═════════════ -->
+  <section class="section" id="research">
+    <div class="container">
+      <div class="sec-head" data-reveal>
+        <p class="eyebrow">Research</p>
+        <h2>Teaching radio waves to understand people</h2>
+        <p class="lede">
+          Five threads, one idea: careful signal processing plus machine learning turns faint radio echoes into useful
+          information about people and their surroundings.
+        </p>
+      </div>
+      <div class="r-grid">
+        {research.map((r, i) => (
+          <a class:list={['r-card card', { wide: i < 2 }]} href={`/research/${r.slug}/`} data-reveal>
+            <div class="r-art">
+              <ResearchArt kind={r.slug} />
+            </div>
+            <div class="r-body">
+              <p class="r-meta mono">
+                {r.period} · {r.where}
+              </p>
+              <h3>{r.title}</h3>
+              <p class="r-kicker">{r.kicker}</p>
+              <span class="r-more">
+                Read more <Icon name="arrow-right" size={16} />
+              </span>
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- ═════════════ EXPLAINER ═════════════ -->
+  <section class="section explainer" id="explainer">
+    <div class="container">
+      <div class="sec-head" data-reveal>
+        <p class="eyebrow">Interactive explainer</p>
+        <h2>How radar sees a heartbeat</h2>
+        <p class="lede">
+          The core idea behind my PhD work, running live in your browser. Move the sliders and watch the radar pull two rhythms
+          out of a single noisy signal.
+        </p>
+      </div>
+      <HeartbeatExplainer />
+    </div>
+  </section>
+
+  <!-- ═════════════ PUBLICATIONS ═════════════ -->
+  <section class="section" id="publications">
+    <div class="container pubs-grid">
+      <div class="sec-head sticky-head" data-reveal>
+        <p class="eyebrow">Selected publications</p>
+        <h2>Papers</h2>
+        <p class="lede">
+          {pubCounts.total} peer-reviewed papers: {pubCounts.journal} in journals and {pubCounts.conference} at conferences,
+          in venues such as IEEE Signal Processing Letters, ICASSP and EUSIPCO.
+        </p>
+        <div class="pub-cta">
+          <a class="btn" href="/publications/">
+            All publications <Icon name="arrow-right" />
+          </a>
+          {profile.links.scholar && (
+            <a class="btn btn-ghost" href={profile.links.scholar} target="_blank" rel="noopener">
+              <Icon name="scholar" /> Scholar
+            </a>
+          )}
+        </div>
+      </div>
+      <div class="pub-list" data-reveal>
+        {selected.map((p) => <PubItem p={p} compact />)}
+      </div>
+    </div>
+  </section>
+
+  <!-- ═════════════ NEWS ═════════════ -->
+  <section class="section" id="news">
+    <div class="container news-grid">
+      <div class="sec-head" data-reveal>
+        <p class="eyebrow">News</p>
+        <h2>Latest</h2>
+      </div>
+      <div data-reveal>
+        <ol class="news">
+          {newsTop.map((n) => (
+            <li class={`n-${n.tag}`}>
+              <span class="n-date mono">{n.date}</span>
+              <span class="n-tag mono">{tagLabel[n.tag]}</span>
+              <p>
+                <Fragment set:html={n.html} />
+                {n.link && (
+                  <a class="n-link" href={n.link} target="_blank" rel="noopener" aria-label="Read more">
+                    <Icon name="arrow-up-right" size={15} />
+                  </a>
+                )}
+              </p>
+            </li>
+          ))}
+        </ol>
+        {newsMore.length > 0 && (
+          <details class="news-more">
+            <summary>Show {newsMore.length} earlier updates</summary>
+            <ol class="news">
+              {newsMore.map((n) => (
+                <li class={`n-${n.tag}`}>
+                  <span class="n-date mono">{n.date}</span>
+                  <span class="n-tag mono">{tagLabel[n.tag]}</span>
+                  <p>
+                    <Fragment set:html={n.html} />
+                    {n.link && (
+                      <a class="n-link" href={n.link} target="_blank" rel="noopener" aria-label="Read more">
+                        <Icon name="arrow-up-right" size={15} />
+                      </a>
+                    )}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </details>
+        )}
+      </div>
+    </div>
+  </section>
+
+  <!-- ═════════════ JOURNEY ═════════════ -->
+  <section class="section" id="journey">
+    <div class="container">
+      <div class="sec-head" data-reveal>
+        <p class="eyebrow">Journey</p>
+        <h2>From Kalyani to Singapore</h2>
+        <p class="lede">Electrical engineering, then nanotechnology, then radar. Each step added a new layer to the sensing stack.</p>
+      </div>
+      <ol class="timeline">
+        {journey.map((s) => (
+          <li class={`t-${s.kind}`} data-reveal>
+            <span class="t-dot" aria-hidden="true"></span>
+            <p class="t-when mono">{s.when}</p>
+            <div class="t-body">
+              <h3>{s.title}</h3>
+              <p class="t-org">
+                {s.org} <span class="muted">· {s.place}</span>
+              </p>
+              {s.points && (
+                <ul>
+                  {s.points.map((pt) => (
+                    <li>{pt}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <!-- ═════════════ TALKS ═════════════ -->
+  <section class="section" id="talks">
+    <div class="container">
+      <div class="sec-head" data-reveal>
+        <p class="eyebrow">On the road</p>
+        <h2>Talks &amp; conferences</h2>
+      </div>
+      <Gallery photos={talks} id="talks" layout="strip" />
+    </div>
+  </section>
+
+  <!-- ═════════════ CONTACT ═════════════ -->
+  <section class="section contact" id="contact">
+    <div class="container">
+      <div class="contact-card" data-reveal>
+        <div>
+          <p class="eyebrow">Contact</p>
+          <h2>Let’s talk radar, signals or ML</h2>
+          <p class="lede">
+            I’m glad to hear about research collaborations, R&amp;D roles in academia or industry, invited talks, or questions
+            from students getting into radar sensing.
+          </p>
+        </div>
+        <div class="contact-actions">
+          <a class="btn btn-primary big" href="#" data-email>
+            <Icon name="mail" /> <span data-email-text>Email me</span>
+          </a>
+          <button class="btn" type="button" data-copy-email><Icon name="copy" /> Copy address</button>
+          {profile.links.linkedin && (
+            <a class="btn" href={profile.links.linkedin} target="_blank" rel="noopener me"><Icon name="linkedin" /> LinkedIn</a>
+          )}
+          {profile.links.scholar && (
+            <a class="btn" href={profile.links.scholar} target="_blank" rel="noopener me"><Icon name="scholar" /> Scholar</a>
+          )}
+          <a class="btn" href={profile.links.orcid} target="_blank" rel="noopener me"><Icon name="orcid" /> ORCID</a>
+        </div>
+        <p class="clock mono">
+          <Icon name="clock" size={15} /> <span data-clock>Singapore time (UTC+8)</span>
+        </p>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  // copy BibTeX (not used on home, harmless) + live Singapore clock
+  const el = document.querySelector('[data-clock]');
+  if (el) {
+    const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Singapore', hour: '2-digit', minute: '2-digit', weekday: 'short' });
+    const tick = () => (el.textContent = `It’s ${fmt.format(new Date())} in Singapore right now (UTC+8)`);
+    tick();
+    setInterval(tick, 30_000);
+  }
+</script>
+
+<style>
+  /* ── hero ── */
+  .hero {
+    position: relative;
+    padding-block: clamp(36px, 6vw, 84px) clamp(40px, 5vw, 64px);
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: -20% -10% auto auto;
+    width: 70vw;
+    height: 70vw;
+    max-width: 900px;
+    max-height: 900px;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%);
+    pointer-events: none;
+  }
+  .hero-grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: clamp(32px, 5vw, 72px);
+    align-items: center;
+  }
+  .who {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 26px;
+  }
+  .who :global(.avatar) {
+    width: 76px;
+    height: 76px;
+    border-radius: 50%;
+    object-fit: cover;
+    object-position: 50% 30%;
+    box-shadow: 0 0 0 3px var(--bg), 0 0 0 4px var(--line-2);
+    flex: none;
+  }
+  .status {
+    margin-top: 4px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--ink-2);
+  }
+  .pulse {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ok);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 20%, transparent);
+  }
+  h1 {
+    font-size: clamp(40px, 6.2vw, 74px);
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+  }
+  .hon {
+    font-weight: 400;
+    color: var(--muted);
+    letter-spacing: -0.02em;
+  }
+  .tagline {
+    margin-top: 22px;
+    max-width: 34ch;
+    font-size: clamp(20px, 2.1vw, 25px);
+    line-height: 1.45;
+    color: var(--ink-2);
+    letter-spacing: -0.01em;
+  }
+  .tagline em {
+    font-family: var(--font-serif);
+    font-style: italic;
+    color: var(--ink);
+  }
+  .cta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 32px;
+  }
+  .bordered {
+    border-color: var(--line-2);
+    width: 44px;
+    height: 44px;
+  }
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(4, auto);
+    justify-content: start;
+    gap: 8px 28px;
+    margin: 36px 0 0;
+    padding: 20px 0 0;
+    list-style: none;
+    border-top: 1px solid var(--line);
+  }
+  .facts li {
+    display: grid;
+  }
+  .facts b {
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .facts span {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* ── about ── */
+  .about-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: clamp(32px, 6vw, 80px);
+    align-items: start;
+  }
+  .about-photo {
+    margin: 0;
+    position: sticky;
+    top: calc(var(--header-h) + 24px);
+  }
+  .about-photo :global(img) {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    border-radius: 18px;
+  }
+  .about-photo figcaption {
+    margin-top: 10px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .about-text .sec-head {
+    margin-bottom: 24px;
+  }
+  .quick {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0;
+    margin: 36px 0 0;
+    border-top: 1px solid var(--line);
+  }
+  .quick div {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .quick dt {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .quick dd {
+    margin: 2px 0 0;
+    font-weight: 500;
+  }
+
+  /* ── research ── */
+  .r-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .r-card {
+    grid-column: span 2;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    color: var(--ink);
+    text-decoration: none;
+    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s;
+  }
+  .r-card.wide {
+    grid-column: span 3;
+  }
+  .r-card:hover {
+    color: var(--ink);
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-2);
+    border-color: var(--line-2);
+  }
+  .r-art {
+    padding: 22px 22px 14px;
+    background: linear-gradient(180deg, var(--bg-sunk), transparent);
+    border-bottom: 1px solid var(--line);
+  }
+  .r-body {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 20px 22px 22px;
+    flex: 1;
+  }
+  .r-meta {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .r-body h3 {
+    font-size: 21px;
+  }
+  .r-kicker {
+    color: var(--ink-2);
+    font-size: 15.5px;
+  }
+  .r-more {
+    margin-top: auto;
+    padding-top: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14.5px;
+    font-weight: 500;
+    color: var(--accent);
+  }
+  .r-more :global(svg) {
+    transition: transform 0.2s;
+  }
+  .r-card:hover .r-more :global(svg) {
+    transform: translateX(4px);
+  }
+
+  /* ── explainer ── */
+  .explainer {
+    background: linear-gradient(180deg, var(--bg-sunk), var(--bg) 70%);
+  }
+
+  /* ── publications ── */
+  .pubs-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr);
+    gap: clamp(28px, 5vw, 72px);
+    align-items: start;
+  }
+  .sticky-head {
+    position: sticky;
+    top: calc(var(--header-h) + 24px);
+  }
+  .pub-cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .pub-list {
+    border-top: 1px solid var(--line);
+  }
+
+  /* ── news ── */
+  .news-grid {
+    align-items: start;
+    display: grid;
+    grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr);
+    gap: clamp(28px, 5vw, 72px);
+  }
+  .news {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--line);
+  }
+  .news li {
+    display: grid;
+    grid-template-columns: 84px 64px 1fr;
+    gap: 14px;
+    align-items: baseline;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .n-date {
+    font-size: 13px;
+    color: var(--ink-2);
+    font-weight: 500;
+  }
+  .n-tag {
+    justify-self: start;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 1px 7px;
+    border-radius: 6px;
+    background: var(--bg-sunk);
+    color: var(--muted);
+  }
+  .n-paper .n-tag {
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+  }
+  .n-award .n-tag,
+  .n-event .n-tag {
+    background: var(--signal-soft);
+    color: var(--signal-ink);
+  }
+  .news p {
+    font-size: 15.5px;
+    color: var(--ink-2);
+  }
+  .news p :global(b) {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .n-link {
+    display: inline-flex;
+    vertical-align: -2px;
+    margin-left: 4px;
+  }
+  .news-more summary {
+    cursor: pointer;
+    padding: 16px 0;
+    font-weight: 500;
+    color: var(--accent);
+    list-style: none;
+  }
+  .news-more summary::-webkit-details-marker {
+    display: none;
+  }
+  .news-more summary::before {
+    content: '+ ';
+    font-family: var(--font-mono);
+  }
+  .news-more[open] summary::before {
+    content: '− ';
+  }
+  .news-more .news {
+    border-top: 0;
+  }
+
+  /* ── timeline ── */
+  .timeline {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    position: relative;
+  }
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 192px;
+    top: 10px;
+    bottom: 10px;
+    width: 1px;
+    background: linear-gradient(var(--line-2), var(--line-2) 85%, transparent);
+  }
+  .timeline > li {
+    position: relative;
+    display: grid;
+    grid-template-columns: 170px 1fr;
+    gap: 46px;
+    padding: 0 0 38px;
+  }
+  .t-dot {
+    position: absolute;
+    left: 186px;
+    top: 7px;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 2px solid var(--accent);
+  }
+  .t-work .t-dot {
+    background: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-soft);
+  }
+  .t-when {
+    text-align: right;
+    font-size: 13px;
+    color: var(--muted);
+    padding-top: 2px;
+  }
+  .t-body h3 {
+    font-size: 20px;
+  }
+  .t-org {
+    margin-top: 2px;
+    font-weight: 500;
+    color: var(--ink-2);
+  }
+  .t-body ul {
+    margin: 10px 0 0;
+    padding-left: 1.1em;
+    color: var(--ink-2);
+    font-size: 15.5px;
+    max-width: 70ch;
+  }
+  .t-body li + li {
+    margin-top: 4px;
+  }
+  .t-body li::marker {
+    color: var(--line-2);
+  }
+
+  /* ── contact ── */
+  .contact-card {
+    display: grid;
+    gap: 28px;
+    padding: clamp(28px, 5vw, 56px);
+    border-radius: 24px;
+    background: var(--ink);
+    color: var(--bg);
+    position: relative;
+    overflow: hidden;
+  }
+  .contact-card::after {
+    content: '';
+    position: absolute;
+    right: -120px;
+    top: -120px;
+    width: 420px;
+    height: 420px;
+    border-radius: 50%;
+    border: 1px solid color-mix(in srgb, var(--bg) 14%, transparent);
+    box-shadow: 0 0 0 60px color-mix(in srgb, var(--bg) 3%, transparent), 0 0 0 120px color-mix(in srgb, var(--bg) 2%, transparent);
+    pointer-events: none;
+  }
+  .contact-card .eyebrow {
+    color: color-mix(in srgb, var(--bg) 60%, transparent);
+  }
+  .contact-card h2 {
+    margin-top: 10px;
+    font-size: clamp(30px, 4.4vw, 50px);
+  }
+  .contact-card .lede {
+    margin-top: 14px;
+    color: color-mix(in srgb, var(--bg) 78%, transparent);
+  }
+  .contact-actions {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .contact-card .btn {
+    --b-bg: transparent;
+    --b-ink: var(--bg);
+    --b-line: color-mix(in srgb, var(--bg) 25%, transparent);
+  }
+  .contact-card .btn:hover {
+    border-color: var(--bg);
+  }
+  .contact-card .btn-primary {
+    --b-bg: var(--bg);
+    --b-ink: var(--ink);
+    --b-line: var(--bg);
+  }
+  .big {
+    min-height: 52px;
+    padding: 0 22px;
+    font-size: 16px;
+  }
+  .contact-card > * {
+    min-width: 0;
+  }
+  .contact-card .big {
+    max-width: 100%;
+  }
+  .contact-card .big span {
+    white-space: normal;
+    text-align: left;
+  }
+  @media (max-width: 480px) {
+    .contact-card {
+      padding: 26px 20px;
+    }
+    .contact-card .big {
+      padding: 8px 18px;
+      font-size: 15px;
+    }
+  }
+  .clock {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: color-mix(in srgb, var(--bg) 60%, transparent);
+  }
+
+  /* ── responsive ── */
+  @media (max-width: 1020px) {
+    .hero-grid {
+      grid-template-columns: 1fr;
+    }
+    .hero-scope {
+      max-width: 640px;
+    }
+    .r-card,
+    .r-card.wide {
+      grid-column: span 3;
+    }
+    .r-card:last-child {
+      grid-column: span 6;
+    }
+  }
+  @media (max-width: 860px) {
+    .about-grid,
+    .pubs-grid,
+    .news-grid {
+      grid-template-columns: 1fr;
+    }
+    .about-photo,
+    .sticky-head {
+      position: static;
+    }
+    .about-photo {
+      max-width: 420px;
+    }
+    .news-grid .sec-head {
+      margin-bottom: 0;
+    }
+  }
+  @media (max-width: 640px) {
+    .r-card,
+    .r-card.wide,
+    .r-card:last-child {
+      grid-column: span 6;
+    }
+    .facts {
+      grid-template-columns: repeat(2, auto);
+    }
+    .quick {
+      grid-template-columns: 1fr;
+    }
+    .news li {
+      grid-template-columns: auto 1fr;
+      gap: 4px 10px;
+    }
+    .news p {
+      grid-column: 1 / -1;
+    }
+    .timeline::before {
+      left: 6px;
+    }
+    .timeline > li {
+      grid-template-columns: 1fr;
+      gap: 4px;
+      padding-left: 30px;
+    }
+    .t-dot {
+      left: 0;
+    }
+    .t-when {
+      text-align: left;
+    }
+  }
+</style>

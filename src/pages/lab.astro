@@ -1,0 +1,247 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import { instruments, skills, coursework } from '../data/experience';
+
+const kindLabel = { radar: 'Radar', sdr: 'SDR', lab: 'Test & measurement', embedded: 'Embedded' } as const;
+
+// Frequency map (log scale 10 MHz → 100 GHz)
+const W = 1000;
+const L0 = -2; // log10(GHz) at left = 10 MHz
+const L1 = 2; // 100 GHz
+const x = (ghz: number) => ((Math.log10(ghz) - L0) / (L1 - L0)) * W;
+const AXIS = 176;
+const bands = [
+  { name: 'USRP 2954 / 2955 SDR · 10 MHz – 6 GHz', from: 0.01, to: 6, y: 150, kind: 'sdr' },
+  { name: 'TI AWR1642 / 2243 · 76–81 GHz', from: 76, to: 81, y: 150, kind: 'mm' },
+  { name: 'RCWL-0516 · 3.18 GHz', at: 3.18, y: 112 },
+  { name: 'HB-100 · 10.525 GHz', at: 10.525, y: 74 },
+  { name: 'TinyRad · 24 GHz', at: 24, y: 36 },
+];
+const ticks = [0.01, 0.1, 1, 10, 100];
+const tickLabel = (g: number) => (g < 1 ? `${g * 1000} MHz` : `${g} GHz`);
+---
+
+<Base title="Lab & skills" description="The radar and RF hardware, software tools and machine-learning skills Dr. Ritesh Chandra Tewari uses in his research.">
+  <PageHead
+    eyebrow="Lab & skills"
+    title="The hardware and tools behind the research"
+    lede="I like to own the whole chain: pick the radar, set up the experiment, record real data, and build the signal-processing and machine-learning pipeline on top."
+  />
+
+  <section class="section">
+    <div class="container">
+      <div class="sec-head" data-reveal>
+        <p class="eyebrow">Frequency map</p>
+        <h2>From 10 MHz to 81 GHz</h2>
+        <p class="lede">Where the radars and radios I’ve worked with sit on the spectrum. Lower frequencies see through walls better, and higher frequencies resolve finer detail.</p>
+      </div>
+      <figure class="fmap card" data-reveal>
+        <svg viewBox={`-44 10 ${W + 96} 200`} role="img" aria-label="Log-scale frequency map from 10 megahertz to 100 gigahertz showing the operating bands of the equipment.">
+          <line x1="0" y1={AXIS} x2={W} y2={AXIS} class="axis" />
+          {ticks.map((t) => (
+            <g>
+              <line x1={x(t)} y1={AXIS - 5} x2={x(t)} y2={AXIS + 5} class="axis" />
+              <line x1={x(t)} y1="20" x2={x(t)} y2={AXIS - 5} class="gl" />
+              <text x={x(t)} y={AXIS + 24} text-anchor="middle" class="tick">{tickLabel(t)}</text>
+            </g>
+          ))}
+          {bands.map((b) => {
+            const y = b.y;
+            if (b.at) {
+              const cx = x(b.at);
+              return (
+                <g>
+                  <line x1={cx} y1={y} x2={cx} y2={AXIS} class="stem" />
+                  <circle cx={cx} cy={y} r="6" class="pt" />
+                  <text x={cx + 13} y={y + 5} class="lbl">{b.name}</text>
+                </g>
+              );
+            }
+            const x0 = x(b.from!);
+            const x1 = x(b.to!);
+            const mm = b.kind === 'mm';
+            return (
+              <g>
+                <rect x={x0} y={y - 7} width={Math.max(10, x1 - x0)} height="14" rx="7" class={mm ? 'bar' : 'bar-sdr'} />
+                {mm ? (
+                  <text x={x0 - 12} y={y + 5} text-anchor="end" class="lbl">{b.name}</text>
+                ) : (
+                  <text x={x0 + 4} y={y - 15} class="lbl">{b.name}</text>
+                )}
+              </g>
+            );
+          })}
+        </svg>
+      </figure>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="sec-head" data-reveal>
+        <p class="eyebrow">Equipment</p>
+        <h2>Hands-on with radar &amp; RF hardware</h2>
+      </div>
+      <div class="grid">
+        {instruments.map((i) => (
+          <article class="inst card" data-reveal>
+            <span class={`kind k-${i.kind}`}>{kindLabel[i.kind]}</span>
+            <h3>{i.name}</h3>
+            <p class="maker">{i.maker}</p>
+            {i.band && <p class="band mono">{i.band}</p>}
+            <p class="note">{i.note}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="sec-head" data-reveal>
+        <p class="eyebrow">Skills</p>
+        <h2>Software, signals &amp; learning</h2>
+      </div>
+      <div class="skills">
+        {skills.map((s) => (
+          <div class="sk" data-reveal>
+            <h3>{s.group}</h3>
+            <div class="chips">
+              {s.items.map((it) => (
+                <span class="chip">{it}</span>
+              ))}
+            </div>
+          </div>
+        ))}
+        <div class="sk" data-reveal>
+          <h3>Graduate coursework</h3>
+          <ul>
+            {coursework.map((c) => (
+              <li>{c}</li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .fmap {
+    margin: 0;
+    padding: clamp(16px, 3vw, 32px);
+    overflow-x: auto;
+  }
+  .fmap svg {
+    min-width: 720px;
+    width: 100%;
+    height: auto;
+  }
+  .fmap .axis {
+    stroke: var(--ink-2);
+    stroke-width: 1.2;
+  }
+  .fmap .gl {
+    stroke: var(--line);
+    stroke-dasharray: 3 5;
+  }
+  .fmap .tick {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    fill: var(--muted);
+  }
+  .fmap .lbl {
+    font-family: var(--font-mono);
+    font-size: 13.5px;
+    fill: var(--ink);
+  }
+  .fmap .stem {
+    stroke: var(--accent);
+    stroke-width: 1.2;
+    stroke-dasharray: 2 3;
+  }
+  .fmap .pt {
+    fill: var(--accent);
+    stroke: var(--bg-elev);
+    stroke-width: 3;
+  }
+  .fmap .bar {
+    fill: var(--signal);
+  }
+  .fmap .bar-sdr {
+    fill: color-mix(in srgb, var(--accent) 30%, transparent);
+    stroke: var(--accent);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 16px;
+  }
+  .inst {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 20px;
+  }
+  .kind {
+    align-self: flex-start;
+    margin-bottom: 10px;
+    padding: 2px 9px;
+    border-radius: 6px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    background: var(--bg-sunk);
+    color: var(--muted);
+  }
+  .k-radar {
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+  }
+  .k-sdr {
+    background: var(--signal-soft);
+    color: var(--signal-ink);
+  }
+  .inst h3 {
+    font-size: 18px;
+  }
+  .maker {
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .band {
+    margin-top: 8px;
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+  }
+  .note {
+    margin-top: auto;
+    padding-top: 10px;
+    font-size: 14.5px;
+    color: var(--ink-2);
+  }
+  .skills {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 28px;
+  }
+  .sk h3 {
+    font-size: 17px;
+    margin-bottom: 12px;
+  }
+  .sk ul {
+    margin: 0;
+    padding-left: 1.1em;
+    color: var(--ink-2);
+    font-size: 15.5px;
+  }
+  .sk li + li {
+    margin-top: 4px;
+  }
+</style>
+

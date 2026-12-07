@@ -1,0 +1,88 @@
+---
+import Icon from './Icon.astro';
+import { profile } from '../data/profile';
+const year = new Date().getFullYear();
+const social = [
+  { name: 'scholar', label: 'Google Scholar', href: profile.links.scholar },
+  { name: 'linkedin', label: 'LinkedIn', href: profile.links.linkedin },
+  { name: 'orcid', label: 'ORCID', href: profile.links.orcid },
+  { name: 'github', label: 'GitHub', href: profile.links.github },
+].filter((s) => s.href);
+---
+
+<footer class="site-footer">
+  <div class="container foot">
+    <div class="who">
+      <p class="name">{profile.honorific} {profile.name}</p>
+      <p class="muted">{profile.role}, {profile.org} · {profile.location}</p>
+    </div>
+    <div class="links">
+      <a href="#" data-email class="email-link">
+        <Icon name="mail" size={16} />
+        <span data-email-text>{profile.emailUser} [at] {profile.emailDomain}</span>
+      </a>
+      {social.map((s) => (
+        <a href={s.href} target="_blank" rel="noopener me" aria-label={s.label} class="icon-btn">
+          <Icon name={s.name} />
+        </a>
+      ))}
+    </div>
+  </div>
+  <div class="container fine">
+    <span>© {year} {profile.name}</span>
+    <span class="mono">Built with care — fast, accessible, no trackers.</span>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    border-top: 1px solid var(--line);
+    padding-block: 40px 28px;
+    background: var(--bg);
+  }
+  .foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+  }
+  .name {
+    font-weight: 600;
+  }
+  .who p.muted {
+    font-size: 15px;
+  }
+  .links {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .email-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-right: 8px;
+    font-size: 15px;
+    color: var(--ink-2);
+    text-decoration: none;
+  }
+  .email-link:hover {
+    color: var(--accent);
+  }
+  .fine {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 28px;
+    padding-top: 20px;
+    border-top: 1px dashed var(--line);
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .fine .mono {
+    font-size: 12px;
+  }
+</style>

@@ -1,0 +1,351 @@
+---
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import Icon from '../components/Icon.astro';
+import { profile } from '../data/profile';
+import { publications } from '../data/publications';
+import { research } from '../data/research';
+
+interface Props {
+  title?: string;
+  description?: string;
+  image?: string;
+  noindex?: boolean;
+  bare?: boolean; // no header/footer (used for the social preview card)
+}
+
+const { title, description = profile.description, image = '/og.png', noindex = false, bare = false } = Astro.props;
+
+const fullTitle = title
+  ? `${title} — ${profile.name}`
+  : `${profile.honorific} ${profile.name} — Radar Signal Processing & Machine Learning`;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const ogImage = new URL(image, Astro.site);
+
+const sameAs = Object.values(profile.links).filter(Boolean);
+const personLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: profile.name,
+  honorificPrefix: profile.honorific,
+  jobTitle: profile.role,
+  worksFor: { '@type': 'Organization', name: profile.org },
+  alumniOf: [
+    { '@type': 'CollegeOrUniversity', name: 'Indian Institute of Technology Kharagpur' },
+    { '@type': 'CollegeOrUniversity', name: 'Jadavpur University' },
+    { '@type': 'CollegeOrUniversity', name: 'Kalyani Government Engineering College' },
+  ],
+  address: { '@type': 'PostalAddress', addressCountry: 'SG', addressLocality: 'Singapore' },
+  knowsAbout: profile.keywords,
+  url: Astro.site?.toString(),
+  image: new URL('/og.png', Astro.site).toString(),
+  sameAs,
+};
+
+// Items for the Ctrl+K command palette
+const cmdk = [
+  { g: 'Pages', t: 'Home', h: '/', k: 'start about' },
+  { g: 'Pages', t: 'Research', h: '/research/', k: 'projects work' },
+  { g: 'Pages', t: 'Publications', h: '/publications/', k: 'papers bibtex' },
+  { g: 'Pages', t: 'CV', h: '/cv/', k: 'resume curriculum vitae experience education' },
+  { g: 'Pages', t: 'Lab & skills', h: '/lab/', k: 'hardware radar equipment tools skills' },
+  { g: 'Pages', t: 'Life & flute', h: '/life/', k: 'photos gallery travel flute music hobbies' },
+  { g: 'On the home page', t: 'How radar sees a heartbeat', h: '/#explainer', k: 'demo interactive vital signs' },
+  { g: 'On the home page', t: 'News', h: '/#news', k: 'updates latest' },
+  { g: 'On the home page', t: 'Contact', h: '/#contact', k: 'email reach hire' },
+  ...research.map((r) => ({ g: 'Research', t: r.title, h: `/research/${r.slug}/`, k: r.kicker })),
+  ...publications.map((p) => ({
+    g: 'Publications',
+    t: p.title,
+    h: `/publications/#${p.id}`,
+    k: `${p.venueShort} ${p.year} ${p.authors.join(' ')}`,
+    s: `${p.venueShort}`,
+  })),
+  { g: 'Actions', t: 'Download CV (PDF)', h: profile.cvPdf, k: 'resume pdf', a: 'download' },
+  { g: 'Actions', t: 'Copy email address', h: '#', k: 'mail contact', a: 'copy-email' },
+  { g: 'Actions', t: 'Switch light / dark theme', h: '#', k: 'dark mode light mode colour', a: 'theme' },
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <meta name="author" content={profile.name} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0a0f19" media="(prefers-color-scheme: dark)" />
+
+    <meta property="og:type" content="profile" />
+    <meta property="og:site_name" content={profile.name} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="profile:first_name" content="Ritesh" />
+    <meta property="profile:last_name" content="Tewari" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+
+    <script type="application/ld+json" set:html={JSON.stringify(personLd)} />
+    <slot name="head" />
+
+    <script is:inline>
+      (function () {
+        var d = document.documentElement;
+        d.classList.add('js');
+        var t = null;
+        try { t = localStorage.getItem('theme'); } catch (e) {}
+        if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        d.setAttribute('data-theme', t);
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    {!bare && <Header />}
+    <main id="main">
+      <slot />
+    </main>
+    {!bare && <Footer />}
+
+    {!bare && (
+      <dialog class="cmdk" data-cmdk aria-label="Search the site">
+        <div class="cmdk-input-wrap">
+          <Icon name="search" />
+          <input class="cmdk-input" type="text" placeholder="Search pages, papers, actions…" aria-label="Search" autocomplete="off" spellcheck="false" />
+          <kbd>Esc</kbd>
+        </div>
+        <ul class="cmdk-list" role="listbox" aria-label="Results"></ul>
+        <div class="cmdk-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span></div>
+      </dialog>
+    )}
+    <div class="toast" role="status" aria-live="polite" data-toast></div>
+    <script type="application/json" id="cmdk-data" set:html={JSON.stringify(cmdk)} />
+
+    <script>
+      import { profile } from '../data/profile';
+      const email = `${profile.emailUser}@${profile.emailDomain}`;
+      const root = document.documentElement;
+
+      // ── Toast ──
+      const toastEl = document.querySelector<HTMLElement>('[data-toast]');
+      let toastTimer: number | undefined;
+      function toast(msg: string) {
+        if (!toastEl) return;
+        toastEl.textContent = msg;
+        toastEl.classList.add('is-on');
+        clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(() => toastEl.classList.remove('is-on'), 1800);
+      }
+      (window as any).__toast = toast;
+
+      async function copy(text: string, msg = 'Copied') {
+        try {
+          await navigator.clipboard.writeText(text);
+          toast(msg);
+        } catch {
+          toast('Copy failed — please select and copy manually');
+        }
+      }
+      (window as any).__copy = copy;
+
+      // ── Theme ──
+      function setTheme(t: string) {
+        root.setAttribute('data-theme', t);
+        try { localStorage.setItem('theme', t); } catch {}
+        window.dispatchEvent(new CustomEvent('themechange', { detail: t }));
+      }
+      function toggleTheme() {
+        setTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+      }
+      document.querySelectorAll('[data-theme-toggle]').forEach((b) => b.addEventListener('click', toggleTheme));
+
+      // ── Email links (assembled at runtime) ──
+      document.querySelectorAll<HTMLAnchorElement>('[data-email]').forEach((a) => {
+        a.href = `mailto:${email}`;
+        const t = a.querySelector('[data-email-text]');
+        // <wbr> lets a long address wrap neatly at "@" on narrow phones.
+        const at = email.indexOf('@');
+        if (t) t.replaceChildren(email.slice(0, at), document.createElement('wbr'), email.slice(at));
+      });
+      document.querySelectorAll('[data-copy-email]').forEach((b) =>
+        b.addEventListener('click', () => copy(email, 'Email address copied')),
+      );
+
+      // ── Header shadow on scroll ──
+      const header = document.querySelector('[data-header]');
+      const onScroll = () => header?.classList.toggle('is-scrolled', window.scrollY > 8);
+      onScroll();
+      window.addEventListener('scroll', onScroll, { passive: true });
+
+      // ── Mobile menu ──
+      const menuBtn = document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
+      const mobileNav = document.getElementById('mobile-nav');
+      menuBtn?.addEventListener('click', () => {
+        const open = menuBtn.getAttribute('aria-expanded') !== 'true';
+        menuBtn.setAttribute('aria-expanded', String(open));
+        menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+        if (mobileNav) mobileNav.hidden = !open;
+      });
+
+      // ── Reveal on scroll ──
+      const reveal = document.querySelectorAll('[data-reveal]');
+      if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((e) => {
+              if (e.isIntersecting) {
+                e.target.classList.add('is-in');
+                io.unobserve(e.target);
+              }
+            });
+          },
+          { rootMargin: '0px 0px -8% 0px', threshold: 0.05 },
+        );
+        reveal.forEach((el) => io.observe(el));
+      } else {
+        reveal.forEach((el) => el.classList.add('is-in'));
+      }
+
+      // ── Command palette ──
+      type Item = { g: string; t: string; h: string; k?: string; s?: string; a?: string };
+      const dlg = document.querySelector<HTMLDialogElement>('[data-cmdk]');
+      const dataEl = document.getElementById('cmdk-data');
+      if (dlg && dataEl) {
+        const items: Item[] = JSON.parse(dataEl.textContent || '[]');
+        const input = dlg.querySelector<HTMLInputElement>('.cmdk-input')!;
+        const list = dlg.querySelector<HTMLUListElement>('.cmdk-list')!;
+        let shown: Item[] = [];
+        let sel = 0;
+
+        const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
+        document.querySelectorAll('[data-kbd-hint]').forEach((k) => (k.textContent = isMac ? '⌘K' : 'Ctrl K'));
+
+        function score(it: Item, q: string) {
+          if (!q) return 1;
+          const t = it.t.toLowerCase();
+          const hay = `${t} ${(it.k || '').toLowerCase()} ${it.g.toLowerCase()}`;
+          const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+          let s = 0;
+          for (const w of words) {
+            const i = hay.indexOf(w);
+            if (i < 0) return 0;
+            s += t.startsWith(w) ? 5 : t.includes(w) ? 3 : 1;
+          }
+          return s;
+        }
+
+        function render() {
+          const q = input.value.trim();
+          shown = items
+            .map((it, i) => ({ it, s: score(it, q), i }))
+            .filter((x) => x.s > 0)
+            .sort((a, b) => (q ? b.s - a.s : 0) || a.i - b.i)
+            .slice(0, q ? 30 : 14)
+            .map((x) => x.it);
+          if (!q) shown.sort((a, b) => items.indexOf(a) - items.indexOf(b));
+          sel = Math.min(sel, Math.max(0, shown.length - 1));
+          list.innerHTML = '';
+          if (!shown.length) {
+            list.innerHTML = '<li class="cmdk-empty">No matches. Try “radar”, “ICASSP” or “CV”.</li>';
+            return;
+          }
+          let lastGroup = '';
+          shown.forEach((it, i) => {
+            if (it.g !== lastGroup) {
+              const g = document.createElement('li');
+              g.className = 'cmdk-group';
+              g.setAttribute('role', 'presentation');
+              g.textContent = it.g;
+              list.appendChild(g);
+              lastGroup = it.g;
+            }
+            const li = document.createElement('li');
+            li.className = 'cmdk-item';
+            li.setAttribute('role', 'option');
+            li.id = `cmdk-${i}`;
+            li.setAttribute('aria-selected', String(i === sel));
+            const span = document.createElement('span');
+            span.textContent = it.t;
+            li.appendChild(span);
+            if (it.s) {
+              const sm = document.createElement('small');
+              sm.textContent = it.s;
+              li.appendChild(sm);
+            }
+            li.addEventListener('mousemove', () => {
+              if (sel !== i) {
+                sel = i;
+                update();
+              }
+            });
+            li.addEventListener('click', () => run(it));
+            list.appendChild(li);
+          });
+        }
+        function update() {
+          list.querySelectorAll('.cmdk-item').forEach((el, i) => el.setAttribute('aria-selected', String(i === sel)));
+          list.querySelector(`#cmdk-${sel}`)?.scrollIntoView({ block: 'nearest' });
+        }
+        function run(it: Item) {
+          dlg!.close();
+          if (it.a === 'theme') return toggleTheme();
+          if (it.a === 'copy-email') return copy(email, 'Email address copied');
+          window.location.href = it.h;
+        }
+        function open() {
+          if (dlg!.open) return;
+          input.value = '';
+          sel = 0;
+          render();
+          dlg!.showModal();
+          input.focus();
+        }
+        input.addEventListener('input', () => {
+          sel = 0;
+          render();
+        });
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            sel = (sel + 1) % Math.max(1, shown.length);
+            update();
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            sel = (sel - 1 + shown.length) % Math.max(1, shown.length);
+            update();
+          } else if (e.key === 'Enter' && shown[sel]) {
+            e.preventDefault();
+            run(shown[sel]);
+          }
+        });
+        dlg.addEventListener('click', (e) => {
+          if (e.target === dlg) dlg.close();
+        });
+        document.querySelectorAll('[data-cmdk-open]').forEach((b) => b.addEventListener('click', open));
+        window.addEventListener('keydown', (e) => {
+          const typing = /INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement)?.tagName) || (e.target as HTMLElement)?.isContentEditable;
+          if ((e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey)) {
+            e.preventDefault();
+            dlg.open ? dlg.close() : open();
+          } else if (e.key === '/' && !typing && !dlg.open) {
+            e.preventDefault();
+            open();
+          }
+        });
+      }
+    </script>
+  </body>
+</html>

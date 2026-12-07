@@ -1,0 +1,300 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import PubItem from '../components/PubItem.astro';
+import Icon from '../components/Icon.astro';
+import { publications, pubCounts, topics, ME, type Topic } from '../data/publications';
+import { profile } from '../data/profile';
+
+const years = [...new Set(publications.map((p) => p.year))].sort((a, b) => b - a);
+const usedTopics = (Object.keys(topics) as Topic[]).filter((t) => publications.some((p) => p.topics.includes(t)));
+
+const ld = {
+  '@context': 'https://schema.org',
+  '@graph': publications.map((p) => ({
+    '@type': 'ScholarlyArticle',
+    headline: p.title,
+    name: p.title,
+    author: p.authors.map((a) => ({ '@type': 'Person', name: a === ME ? profile.name : a })),
+    datePublished: String(p.year),
+    isPartOf: { '@type': p.type === 'journal' ? 'Periodical' : 'PublicationEvent', name: p.venue },
+    ...(p.doi ? { sameAs: `https://doi.org/${p.doi}`, identifier: { '@type': 'PropertyValue', propertyID: 'DOI', value: p.doi } } : {}),
+  })),
+};
+---
+
+<Base
+  title="Publications"
+  description={`All ${pubCounts.total} publications of Dr. Ritesh Chandra Tewari on radar signal processing, machine learning, vital-sign monitoring, fall detection and RF signal separation, with DOIs and BibTeX.`}
+>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={JSON.stringify(ld)} />
+  </Fragment>
+
+  <PageHead
+    eyebrow="Publications"
+    title="Papers & citations"
+    lede="Peer-reviewed journal and conference papers. Search, filter by topic, and copy BibTeX in one click."
+  >
+    <div class="stats" data-reveal>
+      <div><b>{pubCounts.total}</b><span>total</span></div>
+      <div><b>{pubCounts.journal}</b><span>journal</span></div>
+      <div><b>{pubCounts.conference}</b><span>conference</span></div>
+      <div><b>{pubCounts.firstAuthor}</b><span>first-author</span></div>
+      <div class="links">
+        {profile.links.scholar && (
+          <a class="btn btn-sm" href={profile.links.scholar} target="_blank" rel="noopener"><Icon name="scholar" size={15} /> Google Scholar</a>
+        )}
+        <a class="btn btn-sm" href={profile.links.orcid} target="_blank" rel="noopener"><Icon name="orcid" size={15} /> ORCID</a>
+      </div>
+    </div>
+  </PageHead>
+
+  <section class="container wrap">
+    <div class="toolbar" role="search">
+      <label class="search">
+        <Icon name="search" size={17} />
+        <span class="sr-only">Search publications</span>
+        <input type="search" placeholder="Search title, author, venue…" data-q />
+      </label>
+      <div class="filters" role="group" aria-label="Filter by type">
+        <button type="button" class="f is-on" data-type="all" aria-pressed="true">All</button>
+        <button type="button" class="f" data-type="journal" aria-pressed="false">Journal</button>
+        <button type="button" class="f" data-type="conference" aria-pressed="false">Conference</button>
+      </div>
+      <div class="filters topics" role="group" aria-label="Filter by topic">
+        {usedTopics.map((t) => (
+          <button type="button" class="f" data-topic={t} aria-pressed="false">{topics[t]}</button>
+        ))}
+      </div>
+    </div>
+
+    <p class="shown mono" aria-live="polite" data-shown>Showing all {pubCounts.total}</p>
+
+    {years.map((y) => (
+      <section class="year" data-year={y}>
+        <h2 class="y mono">{y}</h2>
+        <div class="items">
+          {publications.filter((p) => p.year === y).map((p) => <PubItem p={p} />)}
+        </div>
+      </section>
+    ))}
+    <p class="empty" data-empty hidden>No papers match. <button type="button" class="linkish" data-reset>Clear filters</button></p>
+  </section>
+</Base>
+
+<script>
+  const q = document.querySelector<HTMLInputElement>('[data-q]')!;
+  const typeBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-type]')];
+  const topicBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-topic]')];
+  const pubs = [...document.querySelectorAll<HTMLElement>('[data-pub]')];
+  const years = [...document.querySelectorAll<HTMLElement>('[data-year]')];
+  const shown = document.querySelector<HTMLElement>('[data-shown]')!;
+  const empty = document.querySelector<HTMLElement>('[data-empty]')!;
+  let type = 'all';
+  let topic = '';
+
+  function apply() {
+    const terms = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let n = 0;
+    pubs.forEach((p) => {
+      const ok =
+        (type === 'all' || p.dataset.type === type) &&
+        (!topic || (p.dataset.topics || '').split(' ').includes(topic)) &&
+        terms.every((t) => (p.dataset.search || '').includes(t));
+      p.hidden = !ok;
+      if (ok) n++;
+    });
+    years.forEach((y) => (y.hidden = !y.querySelector('[data-pub]:not([hidden])')));
+    shown.textContent = n === pubs.length ? `Showing all ${n}` : `Showing ${n} of ${pubs.length}`;
+    empty.hidden = n > 0;
+  }
+  q.addEventListener('input', apply);
+  typeBtns.forEach((b) =>
+    b.addEventListener('click', () => {
+      type = b.dataset.type!;
+      typeBtns.forEach((x) => {
+        x.classList.toggle('is-on', x === b);
+        x.setAttribute('aria-pressed', String(x === b));
+      });
+      apply();
+    }),
+  );
+  topicBtns.forEach((b) =>
+    b.addEventListener('click', () => {
+      topic = topic === b.dataset.topic ? '' : b.dataset.topic!;
+      topicBtns.forEach((x) => {
+        const on = x.dataset.topic === topic;
+        x.classList.toggle('is-on', on);
+        x.setAttribute('aria-pressed', String(on));
+      });
+      apply();
+    }),
+  );
+  document.querySelector('[data-reset]')?.addEventListener('click', () => {
+    q.value = '';
+    topic = '';
+    typeBtns[0].click();
+    topicBtns.forEach((x) => {
+      x.classList.remove('is-on');
+      x.setAttribute('aria-pressed', 'false');
+    });
+    apply();
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-bibtex]').forEach((b) =>
+    b.addEventListener('click', () => (window as any).__copy?.(b.dataset.bibtex, 'BibTeX copied')),
+  );
+</script>
+
+<style>
+  .stats {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px 32px;
+    margin-top: 32px;
+  }
+  .stats > div:not(.links) {
+    display: grid;
+  }
+  .stats b {
+    font-size: 30px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+  .stats span {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .stats .links {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
+  }
+  .wrap {
+    padding-block: 32px clamp(56px, 8vw, 96px);
+  }
+  .toolbar {
+    position: sticky;
+    top: var(--header-h);
+    z-index: 10;
+    display: grid;
+    grid-template-columns: minmax(220px, 1fr) auto;
+    gap: 12px;
+    padding: 14px 0;
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+  .search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 14px;
+    height: 42px;
+    border: 1px solid var(--line-2);
+    border-radius: 999px;
+    background: var(--bg-elev);
+    color: var(--muted);
+  }
+  .search:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  .search input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: 15.5px;
+  }
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .filters.topics {
+    grid-column: 1 / -1;
+  }
+  .f {
+    height: 34px;
+    padding: 0 13px;
+    border-radius: 999px;
+    border: 1px solid var(--line-2);
+    background: var(--bg-elev);
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--ink-2);
+    cursor: pointer;
+    transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+  }
+  .f:hover {
+    border-color: var(--ink-2);
+  }
+  .f.is-on {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--bg);
+  }
+  .shown {
+    margin: 18px 0 0;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .year {
+    display: grid;
+    grid-template-columns: 110px minmax(0, 1fr);
+    gap: 24px;
+    margin-top: 24px;
+  }
+  .y {
+    position: sticky;
+    top: calc(var(--header-h) + 140px);
+    align-self: start;
+    padding-top: 22px;
+    font-size: 26px;
+    font-weight: 500;
+    color: var(--muted);
+    letter-spacing: -0.02em;
+  }
+  .items {
+    border-top: 1px solid var(--line);
+  }
+  .empty {
+    padding: 48px 0;
+    text-align: center;
+    color: var(--muted);
+  }
+  .linkish {
+    border: 0;
+    background: none;
+    color: var(--accent);
+    cursor: pointer;
+    text-decoration: underline;
+  }
+  @media (max-width: 720px) {
+    .toolbar {
+      grid-template-columns: 1fr;
+      position: static;
+    }
+    .year {
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
+    .y {
+      position: static;
+      padding-top: 10px;
+      font-size: 20px;
+    }
+    .stats .links {
+      margin-left: 0;
+    }
+  }
+</style>

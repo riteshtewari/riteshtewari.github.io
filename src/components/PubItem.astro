@@ -1,0 +1,160 @@
+---
+import Icon from './Icon.astro';
+import { type Publication, ME, pubLink, toBibtex, topics } from '../data/publications';
+
+interface Props {
+  p: Publication;
+  compact?: boolean;
+}
+const { p, compact = false } = Astro.props;
+
+const pages = p.pages ? (p.pages.includes('–') ? `pp. ${p.pages}` : `art. ${p.pages}`) : '';
+const details = [p.volume && `vol. ${p.volume}`, pages, p.location].filter(Boolean).join(', ');
+const search = `${p.title} ${p.authors.join(' ')} ${p.venue} ${p.venueShort} ${p.year} ${p.topics.map((t) => topics[t]).join(' ')}`.toLowerCase();
+---
+
+<article
+  class:list={['pub', { compact }]}
+  id={compact ? undefined : p.id}
+  data-pub
+  data-type={p.type}
+  data-topics={p.topics.join(' ')}
+  data-search={search}
+>
+  <div class="meta">
+    <span class={`tag tag-${p.type}`}>{p.type}</span>
+    <span class="venue mono">{p.venueShort}</span>
+    {p.note && <span class="note mono">· {p.note}</span>}
+    {p.selected && !compact && (
+      <span class="star" title="Selected publication">
+        <Icon name="star" size={14} label="Selected" />
+      </span>
+    )}
+  </div>
+  <h3 class="title">
+    <a href={pubLink(p)} target="_blank" rel="noopener">{p.title}</a>
+  </h3>
+  <p class="authors">
+    {p.authors.map((a, i) => <>{i > 0 && ', '}{a === ME ? <span class="me">{a}</span> : a}</>)}
+  </p>
+  <p class="where"><i>{p.venue}</i>{details && `, ${details}`}, {p.year}</p>
+  {!compact && (
+    <div class="actions">
+      {p.doi ? (
+        <a class="btn btn-sm" href={pubLink(p)} target="_blank" rel="noopener">
+          <Icon name="arrow-up-right" size={15} /> DOI
+        </a>
+      ) : (
+        <a class="btn btn-sm" href={pubLink(p)} target="_blank" rel="noopener">
+          <Icon name="search" size={15} /> Find on Scholar
+        </a>
+      )}
+      {p.pdf && (
+        <a class="btn btn-sm" href={p.pdf} target="_blank" rel="noopener">
+          <Icon name="file" size={15} /> PDF
+        </a>
+      )}
+      <button class="btn btn-sm" type="button" data-bibtex={toBibtex(p)}>
+        <Icon name="quote" size={15} /> Copy BibTeX
+      </button>
+      <span class="topics">
+        {p.topics.map((t) => (
+          <span class="chip">{topics[t]}</span>
+        ))}
+      </span>
+    </div>
+  )}
+</article>
+
+<style>
+  .pub {
+    padding: 22px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .pub:target {
+    animation: flash 2s ease;
+  }
+  @keyframes flash {
+    0%,
+    30% {
+      background: var(--accent-soft);
+    }
+  }
+  .meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .venue {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-2);
+  }
+  .note {
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .star {
+    color: var(--signal);
+    display: inline-flex;
+  }
+  .star :global(svg) {
+    fill: currentColor;
+  }
+  .title {
+    font-size: 18.5px;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+  }
+  .title a {
+    color: var(--ink);
+    text-decoration: none;
+    background-image: linear-gradient(currentColor, currentColor);
+    background-size: 0 1px;
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    transition: background-size 0.3s ease, color 0.15s;
+  }
+  .title a:hover {
+    color: var(--accent);
+    background-size: 100% 1px;
+  }
+  .authors {
+    margin-top: 6px;
+    font-size: 15px;
+    color: var(--ink-2);
+  }
+  .where {
+    margin-top: 2px;
+    font-size: 14.5px;
+    color: var(--muted);
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .topics {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-left: auto;
+  }
+  .compact {
+    padding: 18px 0;
+  }
+  .compact .title {
+    font-size: 17px;
+  }
+  @media (max-width: 640px) {
+    .topics {
+      margin-left: 0;
+      width: 100%;
+    }
+  }
+</style>

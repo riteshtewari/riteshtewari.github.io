@@ -1,0 +1,118 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import ResearchArt from '../../components/ResearchArt.astro';
+import Icon from '../../components/Icon.astro';
+import { research } from '../../data/research';
+import { publications } from '../../data/publications';
+---
+
+<Base
+  title="Research"
+  description="Research by Dr. Ritesh Chandra Tewari: contactless vital signs, radar fall detection and activity recognition, through-wall speech, radar indoor mapping, and radio signal separation."
+>
+  <PageHead
+    eyebrow="Research"
+    title="Teaching radio waves to understand people"
+    lede="I work across the whole sensing chain, from radar hardware and data collection to signal processing and machine learning. Here are the five threads of that work, each explained in plain language."
+  />
+
+  <section class="section">
+    <div class="container list">
+      {research.map((r, i) => {
+        const n = publications.filter((p) => p.topics.includes(r.slug)).length;
+        return (
+          <a class="row" href={`/research/${r.slug}/`} data-reveal>
+            <div class="art card">
+              <ResearchArt kind={r.slug} />
+            </div>
+            <div class="text">
+              <p class="meta mono">
+                {String(i + 1).padStart(2, '0')} · {r.period} · {r.where}
+              </p>
+              <h2>{r.title}</h2>
+              <p class="kicker">{r.kicker}</p>
+              <p class="summary">{r.summary}</p>
+              <div class="chips">
+                {r.specs.slice(0, 4).map((s) => (
+                  <span class="chip">{s}</span>
+                ))}
+              </div>
+              <span class="more">
+                {n > 0 ? `${n} paper${n > 1 ? 's' : ''} · ` : ''}Read the full story <Icon name="arrow-right" size={16} />
+              </span>
+            </div>
+          </a>
+        );
+      })}
+    </div>
+  </section>
+</Base>
+
+<style>
+  .list {
+    display: grid;
+    gap: clamp(40px, 6vw, 72px);
+  }
+  .row {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: clamp(24px, 5vw, 64px);
+    align-items: center;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .row:nth-child(even) .art {
+    order: 2;
+  }
+  .art {
+    padding: clamp(20px, 3vw, 36px);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+  }
+  .row:hover .art {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-2);
+  }
+  .meta {
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  h2 {
+    margin-top: 8px;
+    font-size: clamp(26px, 3vw, 34px);
+  }
+  .kicker {
+    margin-top: 6px;
+    font-size: 18px;
+    color: var(--ink-2);
+  }
+  .summary {
+    margin-top: 14px;
+    color: var(--ink-2);
+  }
+  .chips {
+    margin-top: 16px;
+  }
+  .more {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 18px;
+    font-weight: 500;
+    color: var(--accent);
+  }
+  .more :global(svg) {
+    transition: transform 0.2s;
+  }
+  .row:hover .more :global(svg) {
+    transform: translateX(4px);
+  }
+  @media (max-width: 820px) {
+    .row {
+      grid-template-columns: 1fr;
+    }
+    .row:nth-child(even) .art {
+      order: 0;
+    }
+  }
+</style>

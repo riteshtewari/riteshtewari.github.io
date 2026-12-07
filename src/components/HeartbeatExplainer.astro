@@ -1,0 +1,699 @@
+---
+// Interactive explainer: how a CW Doppler radar extracts breathing and heart rate.
+// Signals are simulated in the browser; filtering and FFT are real.
+---
+
+<div class="hb" data-hb>
+  <div class="side">
+    <ol class="steps">
+      <li>
+        <span class="n mono">1</span>
+        <div>
+          <h3>Listen to the echo</h3>
+          <p>
+            A 10.525 GHz radar (wavelength 2.85 cm) points at the chest. Breathing moves it by about 4 mm, but a heartbeat
+            moves it by only about 0.25 mm. Every millimetre of motion shifts the phase of the echo by roughly 25°.
+          </p>
+        </div>
+      </li>
+      <li>
+        <span class="n mono">2</span>
+        <div>
+          <h3>Split by frequency</h3>
+          <p>
+            Breathing is slow (0.1–0.5 Hz) and the heartbeat is faster (0.8–2.4 Hz). Two band-pass filters pull them
+            apart, even though the heartbeat is about 16 times smaller.
+          </p>
+        </div>
+      </li>
+      <li>
+        <span class="n mono">3</span>
+        <div>
+          <h3>Find the peaks</h3>
+          <p>A Fourier transform of the last 20 seconds shows one peak for each rhythm. The position of a peak gives its rate.</p>
+        </div>
+      </li>
+    </ol>
+
+    <div class="controls">
+      <label class="ctl">
+        <span class="ctl-head"><span>Breathing rate</span><output class="mono" data-out="br">15 /min</output></span>
+        <input type="range" min="6" max="24" step="1" value="15" data-in="br" />
+      </label>
+      <label class="ctl">
+        <span class="ctl-head"><span>Heart rate</span><output class="mono" data-out="hr">72 bpm</output></span>
+        <input type="range" min="50" max="140" step="1" value="72" data-in="hr" />
+      </label>
+      <label class="ctl">
+        <span class="ctl-head"><span>Body sway &amp; noise</span><output class="mono" data-out="nz">35 %</output></span>
+        <input type="range" min="0" max="100" step="1" value="35" data-in="nz" />
+      </label>
+      <button class="btn btn-sm hold" type="button" aria-pressed="false" data-hold>
+        <span class="dot" aria-hidden="true"></span> Hold your breath
+      </button>
+      <p class="tip muted">Try “Hold your breath”: with breathing gone, the heartbeat becomes visible even in the raw signal.</p>
+    </div>
+  </div>
+
+  <div class="panel card">
+    <div class="result" aria-live="polite">
+      <div class="res">
+        <span class="res-k mono">Breathing · radar estimate</span>
+        <span class="res-v"><b data-est="br">15.0</b> <small>/min</small></span>
+      </div>
+      <div class="res res-heart">
+        <span class="res-k mono">Heart · radar estimate</span>
+        <span class="res-v"><b data-est="hr">72</b> <small>bpm</small></span>
+      </div>
+      <span class="live mono" data-hb-live><i></i>20 s window</span>
+    </div>
+
+    <figure class="plot">
+      <figcaption><span class="mono k">①</span> What the radar measures: echo phase</figcaption>
+      <canvas data-plot="raw" aria-label="Raw radar phase signal over the last 20 seconds" role="img"></canvas>
+    </figure>
+    <figure class="plot">
+      <figcaption>
+        <span class="mono k">②</span> After filtering:
+        <span class="key key-br">breathing</span> and <span class="key key-hr">heartbeat <span data-gain>×16</span></span>
+      </figcaption>
+      <canvas data-plot="sep" aria-label="Separated breathing and heartbeat waveforms" role="img"></canvas>
+    </figure>
+    <figure class="plot">
+      <figcaption><span class="mono k">③</span> Spectrum: one peak for each rhythm</figcaption>
+      <canvas data-plot="fft" aria-label="Frequency spectrum with breathing and heart-rate peaks" role="img"></canvas>
+    </figure>
+  </div>
+</div>
+
+<style>
+  .hb {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: clamp(28px, 4vw, 56px);
+    align-items: start;
+  }
+  .steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 22px;
+  }
+  .steps li {
+    display: grid;
+    grid-template-columns: 32px 1fr;
+    gap: 14px;
+  }
+  .n {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1px solid var(--line-2);
+    font-size: 13px;
+    color: var(--ink-2);
+    background: var(--bg-elev);
+  }
+  .steps h3 {
+    font-size: 18px;
+    margin-bottom: 4px;
+  }
+  .steps p {
+    color: var(--ink-2);
+    font-size: 15.5px;
+  }
+  .controls {
+    margin-top: 30px;
+    padding: 20px;
+    border-radius: var(--radius);
+    background: var(--bg-sunk);
+    display: grid;
+    gap: 16px;
+  }
+  .ctl {
+    display: grid;
+    gap: 6px;
+  }
+  .ctl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 14.5px;
+    font-weight: 500;
+  }
+  .ctl-head output {
+    font-size: 13.5px;
+    color: var(--accent);
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--accent);
+    height: 24px;
+    margin: 0;
+  }
+  .hold {
+    justify-self: start;
+  }
+  .hold .dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--line-2);
+    transition: background-color 0.2s;
+  }
+  .hold[aria-pressed='true'] {
+    border-color: var(--signal);
+    color: var(--signal-ink);
+    background: var(--signal-soft);
+  }
+  .hold[aria-pressed='true'] .dot {
+    background: var(--signal);
+  }
+  .tip {
+    font-size: 13.5px;
+  }
+  .panel {
+    padding: 18px 18px 10px;
+    position: sticky;
+    top: calc(var(--header-h) + 16px);
+  }
+  .result {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px 28px;
+    padding: 4px 4px 14px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 6px;
+  }
+  .res {
+    display: grid;
+  }
+  .res-k {
+    font-size: 11.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .res-v b {
+    font-size: 30px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+  .res-heart .res-v b {
+    color: var(--signal);
+  }
+  .res-v small {
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .live {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .live i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ok);
+    animation: blink 1.6s ease-in-out infinite;
+  }
+  @keyframes blink {
+    50% {
+      opacity: 0.25;
+    }
+  }
+  .plot {
+    margin: 0;
+    padding: 10px 4px 4px;
+  }
+  .plot + .plot {
+    border-top: 1px dashed var(--line);
+  }
+  .plot figcaption {
+    font-size: 13.5px;
+    color: var(--ink-2);
+    margin-bottom: 6px;
+  }
+  .plot .k {
+    color: var(--muted);
+    margin-right: 2px;
+  }
+  .key {
+    font-weight: 600;
+  }
+  .key-br {
+    color: var(--accent);
+  }
+  .key-hr {
+    color: var(--signal-ink);
+  }
+  .key-hr span {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: 12px;
+  }
+  canvas {
+    width: 100%;
+    height: 116px;
+  }
+  @media (max-height: 760px) {
+    .panel {
+      position: static;
+    }
+  }
+  @media (max-width: 900px) {
+    .hb {
+      grid-template-columns: 1fr;
+    }
+    .panel {
+      position: static;
+      order: -1;
+    }
+  }
+</style>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-hb]');
+  if (root) init(root);
+
+  function init(root: HTMLElement) {
+    const FS = 50; // samples per second
+    const WIN = 1000; // 20 s display window
+    const NFFT = 8192;
+    const LAMBDA = 28.5; // mm at 10.525 GHz
+    const K = (4 * Math.PI) / LAMBDA; // rad per mm
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const $ = <T extends Element>(s: string) => root.querySelector<T>(s)!;
+    const inBr = $<HTMLInputElement>('[data-in="br"]');
+    const inHr = $<HTMLInputElement>('[data-in="hr"]');
+    const inNz = $<HTMLInputElement>('[data-in="nz"]');
+    const holdBtn = $<HTMLButtonElement>('[data-hold]');
+    const estBr = $<HTMLElement>('[data-est="br"]');
+    const estHr = $<HTMLElement>('[data-est="hr"]');
+    const gainEl = $<HTMLElement>('[data-gain]');
+    const liveEl = $<HTMLElement>('[data-hb-live]');
+    const cRaw = $<HTMLCanvasElement>('[data-plot="raw"]');
+    const cSep = $<HTMLCanvasElement>('[data-plot="sep"]');
+    const cFft = $<HTMLCanvasElement>('[data-plot="fft"]');
+
+    // ── seeded random + gaussian ──
+    let seed = 99991;
+    const rand = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    const gauss = () => {
+      const u = Math.max(1e-9, rand());
+      return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rand());
+    };
+
+    // ── biquad filters (RBJ cookbook) ──
+    type BQ = { b0: number; b1: number; b2: number; a1: number; a2: number; x1: number; x2: number; y1: number; y2: number };
+    function biquad(type: 'lp' | 'hp', f0: number, q = Math.SQRT1_2): BQ {
+      const w = (2 * Math.PI * f0) / FS;
+      const cs = Math.cos(w);
+      const al = Math.sin(w) / (2 * q);
+      const a0 = 1 + al;
+      const b0 = type === 'lp' ? (1 - cs) / 2 : (1 + cs) / 2;
+      const b1 = type === 'lp' ? 1 - cs : -(1 + cs);
+      return { b0: b0 / a0, b1: b1 / a0, b2: b0 / a0, a1: (-2 * cs) / a0, a2: (1 - al) / a0, x1: 0, x2: 0, y1: 0, y2: 0 };
+    }
+    function run(chain: BQ[], x: number) {
+      for (const f of chain) {
+        const y = f.b0 * x + f.b1 * f.x1 + f.b2 * f.x2 - f.a1 * f.y1 - f.a2 * f.y2;
+        f.x2 = f.x1;
+        f.x1 = x;
+        f.y2 = f.y1;
+        f.y1 = y;
+        x = y;
+      }
+      return x;
+    }
+
+    // ── state ──
+    let phB = 0,
+      phH = 0,
+      drift = 0,
+      breathAmp = 1,
+      holding = false;
+    let fBr = 15 / 60,
+      fHr = 72 / 60,
+      noise = 0.35;
+    let breathChain: BQ[], heartChain: BQ[];
+    const raw = new Float32Array(WIN);
+    const br = new Float32Array(WIN);
+    const hr = new Float32Array(WIN);
+    let w = 0; // ring write index
+
+    function reset() {
+      phB = phH = drift = 0;
+      seed = 99991;
+      breathAmp = holding ? 0 : 1;
+      breathChain = [biquad('hp', 0.07), biquad('lp', 0.6), biquad('lp', 0.6)];
+      heartChain = [biquad('hp', 0.72), biquad('hp', 0.72), biquad('hp', 0.72), biquad('lp', 2.6), biquad('lp', 2.6)];
+      raw.fill(0);
+      br.fill(0);
+      hr.fill(0);
+      w = 0;
+      for (let i = 0; i < FS * 40; i++) sample(); // warm-up: fill window, settle filters
+    }
+
+    function sample() {
+      breathAmp += ((holding ? 0 : 1) - breathAmp) * 0.04;
+      phB += (2 * Math.PI * fBr) / FS;
+      phH += (2 * Math.PI * fHr) / FS;
+      const xB = 4.0 * breathAmp * (Math.sin(phB) + 0.04 * Math.sin(2 * phB));
+      const xH = 0.25 * (Math.sin(phH) + 0.3 * Math.sin(2 * phH + 0.6));
+      drift = drift * 0.997 + gauss() * 0.06 * noise; // slow body sway (mm)
+      const xN = gauss() * 0.12 * noise; // sensor noise (mm)
+      const phase = K * (xB + xH + drift + xN);
+      raw[w] = phase;
+      br[w] = run(breathChain, phase);
+      hr[w] = run(heartChain, phase);
+      w = (w + 1) % WIN;
+    }
+
+    // ── FFT (radix-2, in place) ──
+    const re = new Float32Array(NFFT);
+    const im = new Float32Array(NFFT);
+    const hann = new Float32Array(WIN).map((_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (WIN - 1)));
+    function fft(re: Float32Array, im: Float32Array) {
+      const n = re.length;
+      for (let i = 1, j = 0; i < n; i++) {
+        let bit = n >> 1;
+        for (; j & bit; bit >>= 1) j ^= bit;
+        j ^= bit;
+        if (i < j) {
+          [re[i], re[j]] = [re[j], re[i]];
+          [im[i], im[j]] = [im[j], im[i]];
+        }
+      }
+      for (let len = 2; len <= n; len <<= 1) {
+        const ang = (-2 * Math.PI) / len;
+        const wr = Math.cos(ang),
+          wi = Math.sin(ang);
+        for (let i = 0; i < n; i += len) {
+          let cr = 1,
+            ci = 0;
+          for (let k = 0; k < len / 2; k++) {
+            const a = i + k,
+              b = a + len / 2;
+            const tr = re[b] * cr - im[b] * ci;
+            const ti = re[b] * ci + im[b] * cr;
+            re[b] = re[a] - tr;
+            im[b] = im[a] - ti;
+            re[a] += tr;
+            im[a] += ti;
+            const ncr = cr * wr - ci * wi;
+            ci = cr * wi + ci * wr;
+            cr = ncr;
+          }
+        }
+      }
+    }
+
+    const FMAX = 3; // Hz shown
+    const nShow = Math.ceil((FMAX * NFFT) / FS);
+    const spec = new Float32Array(nShow);
+    let peakBr = 0,
+      peakHr = 0,
+      peakBrDb = -99;
+
+    function analyse() {
+      let mean = 0;
+      for (let i = 0; i < WIN; i++) mean += raw[i];
+      mean /= WIN;
+      re.fill(0);
+      im.fill(0);
+      for (let i = 0; i < WIN; i++) re[i] = (raw[(w + i) % WIN] - mean) * hann[i];
+      fft(re, im);
+      let max = 1e-12;
+      const mag = new Float32Array(nShow);
+      for (let k = 0; k < nShow; k++) {
+        mag[k] = Math.hypot(re[k], im[k]);
+        if (mag[k] > max) max = mag[k];
+      }
+      const ref = Math.max(max, 0.5 * WIN * K * 4 * 0.5); // keep scale stable when breath is held
+      for (let k = 0; k < nShow; k++) spec[k] = 20 * Math.log10(mag[k] / ref + 1e-9);
+
+      const peak = (f0: number, f1: number) => {
+        const k0 = Math.floor((f0 * NFFT) / FS),
+          k1 = Math.ceil((f1 * NFFT) / FS);
+        let best = k0;
+        for (let k = k0; k <= k1; k++) if (mag[k] > mag[best]) best = k;
+        // parabolic interpolation for sub-bin accuracy
+        const a = mag[best - 1] ?? mag[best],
+          b = mag[best],
+          c = mag[best + 1] ?? mag[best];
+        const d = (a - c) / (2 * (a - 2 * b + c) || 1);
+        return { f: ((best + (Number.isFinite(d) ? d : 0)) * FS) / NFFT, db: spec[best] };
+      };
+      const pB = peak(0.09, 0.45);
+      const pH = peak(0.8, 2.4);
+      peakBr = pB.f;
+      peakBrDb = pB.db;
+      peakHr = pH.f;
+
+      estBr.textContent = breathAmp < 0.15 ? '—' : (peakBr * 60).toFixed(1);
+      estHr.textContent = (peakHr * 60).toFixed(0);
+    }
+
+    // ── drawing ──
+    let colors = { ink: '#2f3b4e', muted: '#5a6577', line: '#e2dfd6', accent: '#1f4fd1', signal: '#e8590c', bg: '#fff' };
+    function readColors() {
+      const cs = getComputedStyle(document.documentElement);
+      const g = (n: string) => cs.getPropertyValue(n).trim();
+      colors = { ink: g('--ink-2'), muted: g('--muted'), line: g('--line'), accent: g('--accent'), signal: g('--signal'), bg: g('--bg-elev') };
+    }
+    function fit(c: HTMLCanvasElement) {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const wpx = Math.round(c.clientWidth * dpr),
+        hpx = Math.round(c.clientHeight * dpr);
+      if (c.width !== wpx || c.height !== hpx) {
+        c.width = wpx;
+        c.height = hpx;
+      }
+      const ctx = c.getContext('2d')!;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, W: c.clientWidth, H: c.clientHeight };
+    }
+    function grid(ctx: CanvasRenderingContext2D, W: number, H: number, vx = 5) {
+      ctx.clearRect(0, 0, W, H);
+      ctx.strokeStyle = colors.line;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let i = 1; i < vx; i++) {
+        const x = Math.round((W * i) / vx) + 0.5;
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, H);
+      }
+      ctx.moveTo(0, Math.round(H / 2) + 0.5);
+      ctx.lineTo(W, Math.round(H / 2) + 0.5);
+      ctx.stroke();
+    }
+    function trace(ctx: CanvasRenderingContext2D, data: Float32Array, W: number, y0: number, h: number, scale: number, color: string, width = 1.6) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      for (let i = 0; i < WIN; i++) {
+        const v = data[(w + i) % WIN];
+        const x = (i / (WIN - 1)) * W;
+        const y = y0 + h / 2 - (v / scale) * (h / 2);
+        i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      }
+      ctx.stroke();
+    }
+    const absMax = (d: Float32Array, mean = 0) => {
+      let m = 1e-6;
+      for (let i = 0; i < d.length; i++) m = Math.max(m, Math.abs(d[i] - mean));
+      return m;
+    };
+    let sRaw = 2,
+      sBr = 2,
+      sHr = 0.15;
+    const ease = (cur: number, target: number) => cur + (target - cur) * 0.08;
+
+    function draw() {
+      // ① raw
+      {
+        const { ctx, W, H } = fit(cRaw);
+        grid(ctx, W, H);
+        let mean = 0;
+        for (let i = 0; i < WIN; i++) mean += raw[i];
+        mean /= WIN;
+        sRaw = ease(sRaw, absMax(raw, mean) * 1.15);
+        const centred = new Float32Array(WIN);
+        for (let i = 0; i < WIN; i++) centred[i] = raw[i] - mean;
+        trace(ctx, centred, W, 6, H - 12, sRaw, colors.ink, 1.4);
+        label(ctx, `${sRaw.toFixed(2)} rad`, 4, 12);
+        label(ctx, '−20 s', 4, H - 4);
+        label(ctx, 'now', W - 26, H - 4);
+      }
+      // ② separated
+      {
+        const { ctx, W, H } = fit(cSep);
+        grid(ctx, W, H);
+        sBr = ease(sBr, Math.max(absMax(br) * 1.1, 0.05));
+        sHr = ease(sHr, Math.max(absMax(hr) * 1.1, 0.01));
+        trace(ctx, br, W, 4, H / 2 - 8, sBr, colors.accent, 1.8);
+        trace(ctx, hr, W, H / 2 + 4, H / 2 - 8, sHr, colors.signal, 1.6);
+        const gain = Math.max(1, Math.round(sBr / sHr));
+        gainEl.textContent = `×${gain}`;
+      }
+      // ③ spectrum
+      {
+        const { ctx, W, H } = fit(cFft);
+        ctx.clearRect(0, 0, W, H);
+        const DBMIN = -55;
+        const pad = 14;
+        const xOf = (f: number) => (f / FMAX) * W;
+        const yOf = (db: number) => pad + ((Math.min(0, db) / DBMIN) * (H - pad - 16));
+        // axis ticks every 30 /min
+        ctx.strokeStyle = colors.line;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let bpm = 30; bpm < FMAX * 60; bpm += 30) {
+          const x = Math.round(xOf(bpm / 60)) + 0.5;
+          ctx.moveTo(x, pad);
+          ctx.lineTo(x, H - 16);
+        }
+        ctx.stroke();
+        ctx.fillStyle = colors.muted;
+        ctx.font = '10.5px "IBM Plex Mono", monospace';
+        for (let bpm = 30; bpm < FMAX * 60; bpm += 30) ctx.fillText(String(bpm), xOf(bpm / 60) - 7, H - 3);
+        ctx.fillText('/min', W - 28, H - 3);
+        // bands
+        ctx.fillStyle = colors.accent + '14';
+        ctx.fillRect(xOf(0.09), pad, xOf(0.45) - xOf(0.09), H - pad - 16);
+        ctx.fillStyle = colors.signal + '14';
+        ctx.fillRect(xOf(0.8), pad, xOf(2.4) - xOf(0.8), H - pad - 16);
+        // curve
+        ctx.beginPath();
+        for (let k = 0; k < nShow; k++) {
+          const x = xOf((k * FS) / NFFT);
+          const y = yOf(Math.max(DBMIN, spec[k]));
+          k ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+        }
+        ctx.strokeStyle = colors.ink;
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        // peak markers
+        const mark = (f: number, color: string, text: string, db: number) => {
+          const x = xOf(f);
+          const y = yOf(Math.max(DBMIN, db));
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.arc(x, y, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.font = '600 11px "IBM Plex Mono", monospace';
+          const tw = ctx.measureText(text).width;
+          const tx = Math.min(W - tw - 2, Math.max(2, x - tw / 2));
+          ctx.fillText(text, tx, Math.max(11, y - 8));
+        };
+        const kH = Math.round((peakHr * NFFT) / FS);
+        if (breathAmp >= 0.15) mark(peakBr, colors.accent, `${(peakBr * 60).toFixed(0)}/min`, peakBrDb);
+        mark(peakHr, colors.signal, `${(peakHr * 60).toFixed(0)} bpm`, spec[kH] ?? DBMIN);
+      }
+    }
+    function label(ctx: CanvasRenderingContext2D, t: string, x: number, y: number) {
+      ctx.fillStyle = colors.muted;
+      ctx.font = '10.5px "IBM Plex Mono", monospace';
+      ctx.fillText(t, x, y);
+    }
+
+    // ── controls ──
+    const outBr = $<HTMLOutputElement>('[data-out="br"]');
+    const outHr = $<HTMLOutputElement>('[data-out="hr"]');
+    const outNz = $<HTMLOutputElement>('[data-out="nz"]');
+    function readControls() {
+      fBr = +inBr.value / 60;
+      fHr = +inHr.value / 60;
+      noise = +inNz.value / 100;
+      outBr.textContent = `${inBr.value} /min`;
+      outHr.textContent = `${inHr.value} bpm`;
+      outNz.textContent = `${inNz.value} %`;
+    }
+    function onChange() {
+      readControls();
+      if (reduced) {
+        reset();
+        analyse();
+        draw();
+      }
+    }
+    [inBr, inHr, inNz].forEach((el) => el.addEventListener('input', onChange));
+    holdBtn.addEventListener('click', () => {
+      holding = !holding;
+      holdBtn.setAttribute('aria-pressed', String(holding));
+      holdBtn.lastChild!.textContent = holding ? ' Breathe again' : ' Hold your breath';
+      if (reduced) onChange();
+    });
+    window.addEventListener('themechange', () => {
+      readColors();
+      draw();
+    });
+    new ResizeObserver(() => draw()).observe(cRaw);
+
+    readControls();
+    readColors();
+    reset();
+    analyse();
+    draw();
+
+    if (reduced) {
+      liveEl.style.display = 'none';
+      return;
+    }
+
+    // ── stream in real time while visible ──
+    let running = false,
+      raf = 0,
+      last = 0,
+      acc = 0,
+      sinceFft = 0,
+      visible = false;
+    function loop(ts: number) {
+      if (!running) return;
+      const dt = last ? Math.min(0.1, (ts - last) / 1000) : 0;
+      last = ts;
+      acc += dt * FS;
+      while (acc >= 1) {
+        sample();
+        acc -= 1;
+      }
+      sinceFft += dt;
+      if (sinceFft > 0.25) {
+        analyse();
+        sinceFft = 0;
+      }
+      draw();
+      raf = requestAnimationFrame(loop);
+    }
+    const sync = () => {
+      const on = visible && !document.hidden;
+      if (on && !running) {
+        running = true;
+        last = 0;
+        raf = requestAnimationFrame(loop);
+      } else if (!on && running) {
+        running = false;
+        cancelAnimationFrame(raf);
+      }
+    };
+    new IntersectionObserver((es) => {
+      visible = es[0].isIntersecting;
+      sync();
+    }).observe(root);
+    document.addEventListener('visibilitychange', sync);
+  }
+</script>

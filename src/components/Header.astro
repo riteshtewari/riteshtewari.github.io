@@ -1,0 +1,235 @@
+---
+import Icon from './Icon.astro';
+import { profile } from '../data/profile';
+
+const nav = [
+  { href: '/research/', label: 'Research' },
+  { href: '/publications/', label: 'Publications' },
+  { href: '/cv/', label: 'CV' },
+  { href: '/lab/', label: 'Lab & skills' },
+  { href: '/life/', label: 'Life' },
+];
+const path = Astro.url.pathname;
+const isActive = (href: string) => path === href || path.startsWith(href) || path === href.slice(0, -1);
+---
+
+<header class="site-header" data-header>
+  <div class="container bar">
+    <a class="brand" href="/" aria-label={`${profile.name}, home`}>
+      <span class="mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="32" height="32">
+          <rect width="32" height="32" rx="9" fill="currentColor"></rect>
+          <path d="M8 21.5c2.2 0 2.2-11 4.4-11s2.2 11 4.4 11 2.2-7 4.4-7 1.4 3 2.8 3" fill="none" stroke="var(--bg)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+      </span>
+      <span class="brand-text">
+        <span class="brand-name">{profile.shortName}</span>
+        <span class="brand-sub">Radar · Signals · ML</span>
+      </span>
+    </a>
+
+    <nav class="nav" aria-label="Main">
+      <ul>
+        {nav.map((n) => (
+          <li>
+            <a href={n.href} aria-current={isActive(n.href) ? 'page' : undefined}>{n.label}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    <div class="tools">
+      <button class="search-btn" type="button" data-cmdk-open aria-label="Search the site">
+        <Icon name="search" size={16} />
+        <span class="search-label">Search</span>
+        <kbd data-kbd-hint>Ctrl K</kbd>
+      </button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch colour theme">
+        <Icon name="sun" class="i-sun" />
+        <Icon name="moon" class="i-moon" />
+      </button>
+      <button class="icon-btn menu-btn" type="button" data-menu-toggle aria-expanded="false" aria-controls="mobile-nav" aria-label="Open menu">
+        <Icon name="menu" class="i-menu" />
+        <Icon name="close" class="i-close" />
+      </button>
+    </div>
+  </div>
+
+  <nav id="mobile-nav" class="mobile-nav" aria-label="Mobile" hidden>
+    <ul class="container">
+      <li><a href="/">Home</a></li>
+      {nav.map((n) => (
+        <li>
+          <a href={n.href} aria-current={isActive(n.href) ? 'page' : undefined}>
+            {n.label}
+            <Icon name="arrow-right" size={18} />
+          </a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+</header>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    backdrop-filter: saturate(1.4) blur(14px);
+    -webkit-backdrop-filter: saturate(1.4) blur(14px);
+    border-bottom: 1px solid transparent;
+    transition: border-color 0.2s ease, background-color 0.25s;
+  }
+  .site-header.is-scrolled {
+    border-bottom-color: var(--line);
+  }
+  .bar {
+    height: var(--header-h);
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    text-decoration: none;
+    color: var(--ink);
+    margin-right: auto;
+  }
+  .mark {
+    flex: none;
+    color: var(--ink);
+    transition: transform 0.3s ease;
+  }
+  .brand:hover .mark {
+    transform: rotate(-6deg);
+  }
+  .brand-text {
+    display: grid;
+    line-height: 1.15;
+  }
+  .brand-name {
+    white-space: nowrap;
+    font-weight: 600;
+    font-size: 15.5px;
+    letter-spacing: -0.01em;
+  }
+  .brand-sub {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+  .nav ul {
+    display: flex;
+    gap: 4px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .nav a {
+    display: block;
+    padding: 8px 12px;
+    border-radius: 999px;
+    font-size: 14.5px;
+    font-weight: 500;
+    color: var(--ink-2);
+    text-decoration: none;
+    transition: background-color 0.15s, color 0.15s;
+  }
+  .nav a:hover {
+    background: var(--bg-sunk);
+    color: var(--ink);
+  }
+  .nav a[aria-current='page'] {
+    color: var(--ink);
+    background: var(--bg-sunk);
+  }
+  .tools {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .search-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    padding: 0 8px 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--line-2);
+    background: var(--bg-elev);
+    color: var(--muted);
+    font-size: 14px;
+    cursor: pointer;
+    transition: border-color 0.15s, color 0.15s;
+  }
+  .search-btn:hover {
+    border-color: var(--ink-2);
+    color: var(--ink);
+  }
+  :global([data-theme='dark']) :global(.i-sun),
+  :global(:root:not([data-theme='dark'])) :global(.i-moon) {
+    display: none;
+  }
+  .menu-btn {
+    display: none;
+  }
+  .menu-btn :global(.i-close) {
+    display: none;
+  }
+  .menu-btn[aria-expanded='true'] :global(.i-close) {
+    display: block;
+  }
+  .menu-btn[aria-expanded='true'] :global(.i-menu) {
+    display: none;
+  }
+  .mobile-nav {
+    border-top: 1px solid var(--line);
+    background: var(--bg);
+  }
+  .mobile-nav ul {
+    list-style: none;
+    margin: 0;
+    padding-block: 8px 20px;
+  }
+  .mobile-nav a {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .mobile-nav a[aria-current='page'] {
+    color: var(--accent);
+  }
+
+  @media (max-width: 960px) {
+    .nav {
+      display: none;
+    }
+    .menu-btn {
+      display: inline-grid;
+    }
+  }
+  @media (max-width: 520px) {
+    .search-label,
+    .search-btn kbd,
+    .brand-sub {
+      display: none;
+    }
+    .search-btn {
+      width: 40px;
+      padding: 0;
+      justify-content: center;
+      border-color: transparent;
+      background: transparent;
+    }
+  }
+</style>

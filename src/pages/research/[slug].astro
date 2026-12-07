@@ -1,0 +1,275 @@
+---
+import Base from '../../layouts/Base.astro';
+import ResearchArt from '../../components/ResearchArt.astro';
+import PubItem from '../../components/PubItem.astro';
+import Icon from '../../components/Icon.astro';
+import { research, type ResearchTheme } from '../../data/research';
+import { publications } from '../../data/publications';
+
+export function getStaticPaths() {
+  return research.map((r, i) => ({
+    params: { slug: r.slug },
+    props: { r, prev: research[i - 1] ?? null, next: research[i + 1] ?? null },
+  }));
+}
+
+interface Props {
+  r: ResearchTheme;
+  prev: ResearchTheme | null;
+  next: ResearchTheme | null;
+}
+const { r, prev, next } = Astro.props;
+const papers = publications.filter((p) => p.topics.includes(r.slug));
+---
+
+<Base title={r.title} description={`${r.kicker} ${r.summary}`}>
+  <article>
+    <header class="head">
+      <div class="container head-grid">
+        <div>
+          <a class="crumb" href="/research/"><Icon name="arrow-left" size={15} /> All research</a>
+          <p class="eyebrow" data-reveal>{r.period} · {r.where}</p>
+          <h1 data-reveal>{r.title}</h1>
+          <p class="lede" data-reveal>{r.kicker}</p>
+        </div>
+        <div class="art card" data-reveal>
+          <ResearchArt kind={r.slug} />
+        </div>
+      </div>
+    </header>
+
+    <div class="container body">
+      <aside class="side" data-reveal>
+        <h2 class="eyebrow">Key techniques</h2>
+        <div class="chips">
+          {r.specs.map((s) => (
+            <span class="chip">{s}</span>
+          ))}
+        </div>
+        {papers.length > 0 && (
+          <p class="count mono">
+            {papers.length} related paper{papers.length > 1 ? 's' : ''} ↓
+          </p>
+        )}
+      </aside>
+
+      <div class="main">
+        <section data-reveal>
+          <h2>In plain words</h2>
+          <p class="big">{r.summary}</p>
+        </section>
+        <section data-reveal>
+          <h2>Why it matters</h2>
+          <p>{r.why}</p>
+        </section>
+        <section data-reveal>
+          <h2>What I did</h2>
+          <ul class="did">
+            {r.did.map((d) => (
+              <li>{d}</li>
+            ))}
+          </ul>
+        </section>
+        {papers.length > 0 && (
+          <section data-reveal>
+            <h2>Papers</h2>
+            <div class="papers">
+              {papers.map((p) => <PubItem p={p} compact />)}
+            </div>
+          </section>
+        )}
+        {r.slug === 'vital-signs' && (
+          <a class="try card" href="/#explainer" data-reveal>
+            <Icon name="wave" size={22} />
+            <span>
+              <b>Try it yourself</b>: an interactive demo of how radar separates breathing from heartbeat.
+            </span>
+            <Icon name="arrow-right" />
+          </a>
+        )}
+      </div>
+    </div>
+
+    <nav class="container pager" aria-label="More research">
+      {prev ? (
+        <a href={`/research/${prev.slug}/`} class="pg">
+          <span class="mono">← Previous</span>
+          <b>{prev.title}</b>
+        </a>
+      ) : <span />}
+      {next ? (
+        <a href={`/research/${next.slug}/`} class="pg next">
+          <span class="mono">Next →</span>
+          <b>{next.title}</b>
+        </a>
+      ) : (
+        <a href="/publications/" class="pg next">
+          <span class="mono">Next →</span>
+          <b>All publications</b>
+        </a>
+      )}
+    </nav>
+  </article>
+</Base>
+
+<style>
+  .head {
+    padding-block: clamp(32px, 6vw, 72px);
+    border-bottom: 1px solid var(--line);
+    background: radial-gradient(60% 120% at 100% 0%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 70%);
+  }
+  .head-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+    gap: clamp(28px, 5vw, 64px);
+    align-items: center;
+  }
+  .crumb {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 26px;
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  h1 {
+    margin-top: 12px;
+    font-size: clamp(36px, 5vw, 58px);
+    letter-spacing: -0.03em;
+  }
+  .lede {
+    margin-top: 14px;
+  }
+  .art {
+    padding: clamp(20px, 3vw, 32px);
+  }
+  .body {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: clamp(28px, 5vw, 72px);
+    padding-block: clamp(40px, 6vw, 72px);
+  }
+  .side {
+    position: sticky;
+    top: calc(var(--header-h) + 24px);
+    align-self: start;
+  }
+  .side .chips {
+    margin-top: 12px;
+  }
+  .count {
+    margin-top: 18px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .main {
+    display: grid;
+    gap: 44px;
+    max-width: 760px;
+  }
+  .main h2 {
+    font-size: 14px;
+    font-family: var(--font-mono);
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+  .main p {
+    color: var(--ink-2);
+  }
+  .big {
+    font-size: clamp(19px, 2vw, 22px);
+    line-height: 1.55;
+    color: var(--ink) !important;
+  }
+  .did {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 12px;
+  }
+  .did li {
+    position: relative;
+    padding-left: 26px;
+    color: var(--ink-2);
+  }
+  .did li::before {
+    content: '';
+    position: absolute;
+    left: 2px;
+    top: 0.62em;
+    width: 12px;
+    height: 2px;
+    background: var(--accent);
+    border-radius: 2px;
+  }
+  .papers {
+    border-top: 1px solid var(--line);
+  }
+  .try {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 18px 20px;
+    color: var(--ink);
+    text-decoration: none;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .try:hover {
+    color: var(--ink);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-2);
+  }
+  .try > :global(svg:first-child) {
+    color: var(--signal);
+  }
+  .try span {
+    flex: 1;
+  }
+  .pager {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    padding-bottom: clamp(48px, 7vw, 88px);
+  }
+  .pg {
+    display: grid;
+    gap: 4px;
+    padding: 18px 20px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    color: var(--ink);
+    text-decoration: none;
+    transition: border-color 0.2s, background-color 0.2s;
+  }
+  .pg:hover {
+    border-color: var(--accent);
+    color: var(--ink);
+    background: var(--bg-elev);
+  }
+  .pg .mono {
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .pg.next {
+    text-align: right;
+  }
+  @media (max-width: 860px) {
+    .head-grid,
+    .body {
+      grid-template-columns: 1fr;
+    }
+    .side {
+      position: static;
+    }
+  }
+  @media (max-width: 560px) {
+    .pager {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

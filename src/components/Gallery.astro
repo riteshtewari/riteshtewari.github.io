@@ -1,0 +1,157 @@
+---
+import { Picture, getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import Icon from './Icon.astro';
+
+export interface Photo {
+  src: ImageMetadata;
+  alt: string;
+  caption: string;
+  place?: string;
+}
+interface Props {
+  photos: Photo[];
+  id: string;
+  layout?: 'masonry' | 'strip';
+}
+const { photos, id, layout = 'masonry' } = Astro.props;
+
+const items = await Promise.all(
+  photos.map(async (p) => ({
+    ...p,
+    full: (await getImage({ src: p.src, width: 1800, format: 'webp' })).src,
+  })),
+);
+---
+
+<div class:list={['gallery', layout]} data-gallery={id}>
+  {items.map((p, i) => (
+    <figure class="ph" data-reveal>
+      <button type="button" class="ph-btn" data-full={p.full} data-caption={p.caption} data-index={i} aria-label={`Open photo: ${p.caption}`}>
+        <Picture
+          src={p.src}
+          alt={p.alt}
+          widths={[360, 560, 820]}
+          sizes={layout === 'strip' ? '(max-width: 700px) 70vw, 280px' : '(max-width: 640px) 100vw, (max-width: 1000px) 50vw, 380px'}
+          formats={['avif', 'webp']}
+          loading="lazy"
+          decoding="async"
+        />
+      </button>
+      <figcaption>
+        <span>{p.caption}</span>
+        {p.place && <span class="place mono">{p.place}</span>}
+      </figcaption>
+    </figure>
+  ))}
+</div>
+
+<dialog class="lightbox" data-lightbox={id} aria-label="Photo viewer">
+  <figure>
+    <img alt="" data-lb-img />
+  </figure>
+  <figcaption data-lb-cap></figcaption>
+  <button class="lb-btn lb-close" type="button" data-lb-close aria-label="Close"><Icon name="close" /></button>
+  <button class="lb-btn lb-prev" type="button" data-lb-prev aria-label="Previous photo"><Icon name="chevron-left" /></button>
+  <button class="lb-btn lb-next" type="button" data-lb-next aria-label="Next photo"><Icon name="chevron-right" /></button>
+</dialog>
+
+<style>
+  .gallery.masonry {
+    columns: 3 260px;
+    column-gap: 16px;
+  }
+  .gallery.masonry .ph {
+    break-inside: avoid;
+    margin: 0 0 16px;
+  }
+  .gallery.strip {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(220px, 1fr);
+    gap: 16px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding-bottom: 8px;
+  }
+  .gallery.strip .ph {
+    margin: 0;
+    scroll-snap-align: start;
+  }
+  .gallery.strip :global(img) {
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+  }
+  .ph-btn {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--bg-sunk);
+    cursor: zoom-in;
+  }
+  .ph-btn :global(img) {
+    width: 100%;
+    height: auto;
+    transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1), filter 0.3s;
+  }
+  .ph-btn:hover :global(img) {
+    transform: scale(1.035);
+  }
+  figcaption:not([data-lb-cap]) {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 2px 0;
+    font-size: 14px;
+    color: var(--ink-2);
+  }
+  .place {
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-gallery]').forEach((g) => {
+    const id = g.dataset.gallery!;
+    const dlg = document.querySelector<HTMLDialogElement>(`[data-lightbox="${id}"]`);
+    if (!dlg) return;
+    const img = dlg.querySelector<HTMLImageElement>('[data-lb-img]')!;
+    const cap = dlg.querySelector<HTMLElement>('[data-lb-cap]')!;
+    const btns = [...g.querySelectorAll<HTMLButtonElement>('[data-full]')];
+    let i = 0;
+    function show(n: number) {
+      i = (n + btns.length) % btns.length;
+      const b = btns[i];
+      img.src = b.dataset.full!;
+      img.alt = b.querySelector('img')?.alt || '';
+      cap.textContent = `${b.dataset.caption}  ·  ${i + 1} / ${btns.length}`;
+    }
+    btns.forEach((b, n) =>
+      b.addEventListener('click', () => {
+        show(n);
+        dlg.showModal();
+      }),
+    );
+    dlg.querySelector('[data-lb-close]')!.addEventListener('click', () => dlg.close());
+    dlg.querySelector('[data-lb-prev]')!.addEventListener('click', () => show(i - 1));
+    dlg.querySelector('[data-lb-next]')!.addEventListener('click', () => show(i + 1));
+    dlg.addEventListener('click', (e) => {
+      if (e.target === dlg || (e.target as HTMLElement).tagName === 'FIGURE') dlg.close();
+    });
+    dlg.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') show(i - 1);
+      if (e.key === 'ArrowRight') show(i + 1);
+    });
+    let x0 = 0;
+    dlg.addEventListener('touchstart', (e) => (x0 = e.touches[0].clientX), { passive: true });
+    dlg.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].clientX - x0;
+      if (Math.abs(dx) > 50) show(i + (dx < 0 ? 1 : -1));
+    });
+  });
+</script>
