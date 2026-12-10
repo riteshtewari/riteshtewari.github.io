@@ -100,10 +100,13 @@ const items = await Promise.all(
   .ph-btn:hover :global(img) {
     transform: scale(1.035);
   }
+  /* Caption left, place right; the place drops below when it doesn't fit beside it. */
   figcaption:not([data-lb-cap]) {
     display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
     justify-content: space-between;
-    gap: 10px;
+    gap: 2px 10px;
     padding: 8px 2px 0;
     font-size: 14px;
     color: var(--ink-2);

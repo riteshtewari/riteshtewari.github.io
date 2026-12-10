@@ -3,6 +3,10 @@
 //  import it below and add an entry to a list.
 // ─────────────────────────────────────────────────────────────
 import icassp from '../assets/photos/icassp-2025-poster.jpg';
+import eldar from '../assets/photos/icassp-2025-yonina-eldar.jpg';
+import shankar from '../assets/photos/icassp-2025-bhavani-shankar.jpg';
+import siraj from '../assets/photos/icassp-2025-siraj.jpg';
+import labmates from '../assets/photos/icassp-2025-iitkgp-labmates.jpg';
 import eusipco from '../assets/photos/eusipco-2023-helsinki.jpg';
 import ieconTalk from '../assets/photos/iecon-2022-talk.jpg';
 import ieconVenue from '../assets/photos/iecon-2022-brussels.jpg';
@@ -19,24 +23,54 @@ import colleagues from '../assets/photos/colleagues-ntu.jpg';
 export { default as portrait } from '../assets/photos/portrait.jpg';
 export { default as aboutPhoto } from '../assets/photos/gardens-by-the-bay.jpg';
 
+// Newest first. `home: true` marks the four shown in the home-page strip
+// (the strip fits four side by side); the Life page shows them all.
 export const talks = [
   {
     src: icassp,
     alt: 'Ritesh explaining a research poster on contactless vital-sign monitoring to a visitor at ICASSP 2025',
     caption: 'Poster on multi-person vital-sign monitoring',
     place: 'ICASSP 2025 · Hyderabad',
+    home: true,
   },
   {
-    src: ieconTalk,
-    alt: 'Ritesh at the podium after presenting a paper at IECON 2022',
-    caption: 'Presenting at IECON 2022',
-    place: 'Brussels',
+    src: eldar,
+    alt: 'Ritesh with Prof. Yonina Eldar among the poster boards at ICASSP 2025',
+    caption: 'Meeting Prof. Yonina Eldar',
+    place: 'ICASSP 2025 · Hyderabad',
+    home: true,
+  },
+  {
+    src: shankar,
+    alt: 'Selfie of Ritesh with Prof. Bhavani Shankar in the ICASSP 2025 poster hall',
+    caption: 'With Prof. Bhavani Shankar',
+    place: 'ICASSP 2025 · Hyderabad',
+  },
+  {
+    src: siraj,
+    alt: 'Selfie of Ritesh with Dr. Sirajudeen Gulam Razul in the ICASSP 2025 poster hall',
+    caption: 'With Dr. Sirajudeen Gulam Razul',
+    place: 'ICASSP 2025 · Hyderabad',
+  },
+  {
+    src: labmates,
+    alt: 'Ritesh with five labmates from Prof. Aurobinda Routray’s group at IIT Kharagpur, in the ICASSP 2025 hall',
+    caption: 'Reunion with my IIT Kharagpur lab (Prof. Routray’s group)',
+    place: 'ICASSP 2025 · Hyderabad',
   },
   {
     src: eusipco,
     alt: 'Ritesh with two IIT Kharagpur colleagues at the EUSIPCO 2023 conference reception',
     caption: 'With IIT Kharagpur colleagues at EUSIPCO 2023',
     place: 'Helsinki',
+    home: true,
+  },
+  {
+    src: ieconTalk,
+    alt: 'Ritesh at the podium after presenting a paper at IECON 2022',
+    caption: 'Presenting at IECON 2022',
+    place: 'Brussels',
+    home: true,
   },
   {
     src: ieconVenue,

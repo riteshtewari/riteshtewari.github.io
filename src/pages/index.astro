@@ -296,7 +296,10 @@ const tagLabel = { paper: 'Paper', role: 'Role', event: 'Event', award: 'Award' 
         <p class="eyebrow">On the road</p>
         <h2>Talks &amp; conferences</h2>
       </div>
-      <Gallery photos={talks} id="talks" layout="strip" />
+      <Gallery photos={talks.filter((p) => p.home)} id="talks" layout="strip" />
+      <p class="talks-more">
+        <a class="btn btn-ghost" href="/life/#conferences">More conference photos <Icon name="arrow-right" /></a>
+      </p>
     </div>
   </section>
 
@@ -596,6 +599,13 @@ const tagLabel = { paper: 'Paper', role: 'Role', event: 'Event', award: 'Award' 
   }
   .pub-list {
     border-top: 1px solid var(--line);
+  }
+
+  /* ── talks ── */
+  .talks-more {
+    display: flex;
+    justify-content: flex-end;
+    margin: 14px 0 0;
   }
 
   /* ── news ── */

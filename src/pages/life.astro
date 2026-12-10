@@ -35,7 +35,18 @@ import { life, talks } from '../data/photos';
         <p class="eyebrow">Photos</p>
         <h2>Moments</h2>
       </div>
-      <Gallery photos={[...life, ...talks]} id="life" />
+      <Gallery photos={life} id="life" />
+    </div>
+  </section>
+
+  <section class="section" id="conferences">
+    <div class="container">
+      <div class="sec-head" data-reveal>
+        <p class="eyebrow">On the road</p>
+        <h2>Conferences &amp; people</h2>
+        <p class="lede">Presenting, listening, and catching up with mentors, collaborators and old labmates.</p>
+      </div>
+      <Gallery photos={talks} id="conferences" />
     </div>
   </section>
 </Base>

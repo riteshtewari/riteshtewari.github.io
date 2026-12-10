@@ -15,6 +15,10 @@ const jobs = [
   ['IECON_2022_2.jpg', 'portrait.jpg', { left: 833, top: 1014, width: 1340, height: 1608 }],
   // Conferences & talks
   ['ICASSP_2025.jpeg', 'icassp-2025-poster.jpg'],
+  ['with_legend_yoninaelder.jpeg', 'icassp-2025-yonina-eldar.jpg'],
+  ['withprofbhavanishankar.jpeg', 'icassp-2025-bhavani-shankar.jpg'],
+  ['withdrsiraj.jpeg', 'icassp-2025-siraj.jpg'],
+  ['withlabmates_profroutraygroup_gargi_tiash_pooja_haraprasad_myself_bubai.jpeg', 'icassp-2025-iitkgp-labmates.jpg'],
   ['EUSIPCO_2023.jpg', 'eusipco-2023-helsinki.jpg'],
   ['IECON_2022_4.jpg', 'iecon-2022-talk.jpg'],
   ['IECON_2022.jpg', 'iecon-2022-brussels.jpg'],
@@ -24,10 +28,10 @@ const jobs = [
   ['Paris.jpg', 'paris.jpg'],
   ['Belgium.jpg', 'brussels-food-hall.jpg'],
   ['Harbour_Front.jpeg', 'harbourfront.jpg'],
-  ['WhatsApp Image 2026-12-07 at 9.09.21 PM.jpeg', 'marina-bay-night.jpg'],
-  ['WhatsApp Image 2026-12-07 at 9.10.18 PM.jpeg', 'rainy-day.jpg'],
-  ['WhatsApp Image 2026-12-07 at 9.08.12 PM.jpeg', 'friends-sentosa.jpg'],
-  ['WhatsApp Image 2026-12-07 at 9.11.52 PM.jpeg', 'colleagues-ntu.jpg'],
+  ['MBS.jpeg', 'marina-bay-night.jpg'],
+  ['SingaporeZoo.jpeg', 'rainy-day.jpg'],
+  ['Sentosa1.jpeg', 'friends-sentosa.jpg'],
+  ['TheHiverooftop.jpeg', 'colleagues-ntu.jpg'],
 ];
 
 for (const [src, out, crop] of jobs) {
