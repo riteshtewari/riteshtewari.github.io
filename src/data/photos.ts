@@ -5,8 +5,6 @@
 import icassp from '../assets/photos/icassp-2025-poster.jpg';
 import eldar from '../assets/photos/icassp-2025-yonina-eldar.jpg';
 import shankar from '../assets/photos/icassp-2025-bhavani-shankar.jpg';
-import siraj from '../assets/photos/icassp-2025-siraj.jpg';
-import labmates from '../assets/photos/icassp-2025-iitkgp-labmates.jpg';
 import eusipco from '../assets/photos/eusipco-2023-helsinki.jpg';
 import ieconTalk from '../assets/photos/iecon-2022-talk.jpg';
 import ieconVenue from '../assets/photos/iecon-2022-brussels.jpg';
@@ -44,18 +42,6 @@ export const talks = [
     src: shankar,
     alt: 'Selfie of Ritesh with Prof. Bhavani Shankar in the ICASSP 2025 poster hall',
     caption: 'With Prof. Bhavani Shankar',
-    place: 'ICASSP 2025 · Hyderabad',
-  },
-  {
-    src: siraj,
-    alt: 'Selfie of Ritesh with Dr. Sirajudeen Gulam Razul in the ICASSP 2025 poster hall',
-    caption: 'With Dr. Sirajudeen Gulam Razul',
-    place: 'ICASSP 2025 · Hyderabad',
-  },
-  {
-    src: labmates,
-    alt: 'Ritesh with five labmates from Prof. Aurobinda Routray’s group at IIT Kharagpur, in the ICASSP 2025 hall',
-    caption: 'Reunion with my IIT Kharagpur lab (Prof. Routray’s group)',
     place: 'ICASSP 2025 · Hyderabad',
   },
   {

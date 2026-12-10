@@ -17,8 +17,6 @@ const jobs = [
   ['ICASSP_2025.jpeg', 'icassp-2025-poster.jpg'],
   ['with_legend_yoninaelder.jpeg', 'icassp-2025-yonina-eldar.jpg'],
   ['withprofbhavanishankar.jpeg', 'icassp-2025-bhavani-shankar.jpg'],
-  ['withdrsiraj.jpeg', 'icassp-2025-siraj.jpg'],
-  ['withlabmates_profroutraygroup_gargi_tiash_pooja_haraprasad_myself_bubai.jpeg', 'icassp-2025-iitkgp-labmates.jpg'],
   ['EUSIPCO_2023.jpg', 'eusipco-2023-helsinki.jpg'],
   ['IECON_2022_4.jpg', 'iecon-2022-talk.jpg'],
   ['IECON_2022.jpg', 'iecon-2022-brussels.jpg'],
